@@ -11,6 +11,11 @@ fails before anything is published.
 
 ## Unreleased
 
+- Shopify's website host `cdn.shopify.com` is proven on thirdlove.com, a Shopify store whose
+  homepage loads a script or stylesheet from it. Its old proof, shopify.com's own homepage, no
+  longer does, so the weekly proof check failed on 2026-11-23. Nothing changes in what the map
+  reports.
+
 ## 0.1.15 (2026-11-13)
 
 - Sendermap now needs dnspython 2.9.2 or later, which fixes excessive memory and CPU use when
