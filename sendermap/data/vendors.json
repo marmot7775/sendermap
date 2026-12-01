@@ -1988,9 +1988,9 @@
         {
           "value": "easydmarc.com",
           "proof": {
-            "domain": "easydmarc.com",
-            "record": "_dmarc.easydmarc.com",
-            "date": "2026-10-09"
+            "domain": "hema.nl",
+            "record": "_dmarc.hema.nl",
+            "date": "2026-12-01"
           }
         },
         {
