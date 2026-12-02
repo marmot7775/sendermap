@@ -15,6 +15,10 @@ fails before anything is published.
   homepage loads a script or stylesheet from it. Its old proof, shopify.com's own homepage, no
   longer does, so the weekly proof check failed on 2026-11-23. Nothing changes in what the map
   reports.
+- EasyDMARC's report address domain `easydmarc.com` is proven on hema.nl, whose DMARC record
+  sends reports to rua.easydmarc.com. Its old proof, easydmarc.com's own DMARC record, now sends
+  reports to easydmarc.asia, so the weekly proof check failed on 2026-11-30. Nothing changes in
+  what the map reports.
 
 ## 0.1.15 (2026-11-13)
 
