@@ -38,17 +38,13 @@ jobs:
         continue-on-error: true
         run: |
           ua="Sendermap/0.1 (+https://github.com/marmot7775/sendermap)"
-          for u in \
-            https://knowledge.broadcom.com/external/article/161419/mail-exchanger-mx-record-setup-with-emai.html \
-            https://knowledge.broadcom.com/external/article/161394/implement-spf-records-for-email-security.html \
-            "https://broadcomcms-software.wolkenservicedesk.com/wolken-support/kbsearch/article?articleId=161419" \
-            https://knowledge.broadcom.com/external/article/164893/getting-started-with-email-securitycloud.html \
-            https://images.messagelabs.com/EmailResources/ImplementationGuides/Implementation_Guide_Cluster6.html ; do
-            echo "=== $u"
-            curl -sSL -A "$ua" -o page.html -w 'status %{http_code} final %{url_effective} redirects %{num_redirects} bytes %{size_download}\n' "$u" || true
-            echo "messagelabs.com: $(grep -oi 'messagelabs\.com' page.html | wc -l)  spf.messagelabs.com: $(grep -oi 'spf\.messagelabs\.com' page.html | wc -l)"
-            sed 's/<[^>]*>/ /g' page.html | tr -s ' \n' | head -c 600; echo
-          done
+          curl -sSL -A "$ua" -o w.html "https://broadcomcms-software.wolkenservicedesk.com/wolken-support/kbsearch/article?articleId=161394"
+          grep -oE '(src|href)="[^"]+"' w.html
+          grep -oE '<script[^>]*>[^<]{0,400}' w.html | head -20
+          curl -sSL -A "$ua" -o g.html https://images.messagelabs.com/EmailResources/ImplementationGuides/Implementation_Guide_Cluster6.html
+          sed 's/<[^>]*>/ /g' g.html | tr -s ' \n' | grep -oiE '.{0,160}messagelabs\.com.{0,160}'
+          curl -sSL -A "$ua" -o /dev/null -w 'cluster4 %{http_code}\n' https://images.messagelabs.com/EmailResources/ImplementationGuides/Implementation_Guide_Cluster4.html
+          curl -sSL -A "$ua" -o /dev/null -w 'subdir %{http_code}\n' https://images.messagelabs.com/EmailResources/ImplementationGuides/
       - name: Check every proof
         id: verify
         run: uv run --no-sync python tools/verify_proofs.py --json | tee results.jsonl
