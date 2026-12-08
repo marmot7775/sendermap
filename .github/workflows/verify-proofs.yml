@@ -34,6 +34,21 @@ jobs:
           python-version: "3.12"
       - name: Install
         run: uv sync --locked --no-dev
+      - name: Probe Broadcom KB (temporary)
+        continue-on-error: true
+        run: |
+          ua="Sendermap/0.1 (+https://github.com/marmot7775/sendermap)"
+          for u in \
+            https://knowledge.broadcom.com/external/article/161419/mail-exchanger-mx-record-setup-with-emai.html \
+            https://knowledge.broadcom.com/external/article/161394/implement-spf-records-for-email-security.html \
+            "https://broadcomcms-software.wolkenservicedesk.com/wolken-support/kbsearch/article?articleId=161419" \
+            https://knowledge.broadcom.com/external/article/164893/getting-started-with-email-securitycloud.html \
+            https://images.messagelabs.com/EmailResources/ImplementationGuides/Implementation_Guide_Cluster6.html ; do
+            echo "=== $u"
+            curl -sSL -A "$ua" -o page.html -w 'status %{http_code} final %{url_effective} redirects %{num_redirects} bytes %{size_download}\n' "$u" || true
+            echo "messagelabs.com: $(grep -oi 'messagelabs\.com' page.html | wc -l)  spf.messagelabs.com: $(grep -oi 'spf\.messagelabs\.com' page.html | wc -l)"
+            sed 's/<[^>]*>/ /g' page.html | tr -s ' \n' | head -c 600; echo
+          done
       - name: Check every proof
         id: verify
         run: uv run --no-sync python tools/verify_proofs.py --json | tee results.jsonl
