@@ -7229,9 +7229,9 @@
             "messagelabs.com"
           ],
           "proof": {
-            "domain": "broadcom.com",
-            "record": "https://knowledge.broadcom.com/external/article/161419/mail-exchanger-mx-record-setup-with-emai.html",
-            "date": "2026-10-11"
+            "domain": "messagelabs.com",
+            "record": "https://images.messagelabs.com/EmailResources/ImplementationGuides/Implementation_Guide_Cluster6.html",
+            "date": "2026-12-08"
           }
         },
         {
@@ -7242,8 +7242,8 @@
           ],
           "proof": {
             "domain": "broadcom.com",
-            "record": "https://knowledge.broadcom.com/external/article/161394/implement-spf-records-for-email-security.html",
-            "date": "2026-10-11"
+            "record": "https://techdocs.broadcom.com/us/en/symantec-security-software/information-security/data-loss-prevention/16-1/using-cloud-services-to-prevent-data-loss/about-cloud-service-for-email/modifying-spf-records-in-email-security-cloud-to-ensure-e.html",
+            "date": "2026-12-08"
           },
           "note": "Broadcom asks for the include even where outbound mail does not pass through Email Security.cloud."
         }
