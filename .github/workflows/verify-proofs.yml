@@ -38,13 +38,13 @@ jobs:
         continue-on-error: true
         run: |
           ua="Sendermap/0.1 (+https://github.com/marmot7775/sendermap)"
-          curl -sSL -A "$ua" -o w.html "https://broadcomcms-software.wolkenservicedesk.com/wolken-support/kbsearch/article?articleId=161394"
-          grep -oE '(src|href)="[^"]+"' w.html
-          grep -oE '<script[^>]*>[^<]{0,400}' w.html | head -20
-          curl -sSL -A "$ua" -o g.html https://images.messagelabs.com/EmailResources/ImplementationGuides/Implementation_Guide_Cluster6.html
-          sed 's/<[^>]*>/ /g' g.html | tr -s ' \n' | grep -oiE '.{0,160}messagelabs\.com.{0,160}'
-          curl -sSL -A "$ua" -o /dev/null -w 'cluster4 %{http_code}\n' https://images.messagelabs.com/EmailResources/ImplementationGuides/Implementation_Guide_Cluster4.html
-          curl -sSL -A "$ua" -o /dev/null -w 'subdir %{http_code}\n' https://images.messagelabs.com/EmailResources/ImplementationGuides/
+          base=https://broadcomcms-software.wolkenservicedesk.com/wolken-support/
+          curl -sSL -A "$ua" -o m.js ${base}main.e7c07e5b8af76909.js
+          wc -c m.js
+          grep -oE '"[^"]{0,80}(kbsearch|article|knowledge|kb/)[^"]{0,80}"' m.js | sort -u | head -60
+          grep -oE '"https?://[^"]+"' m.js | sort -u | head -40
+          curl -sSL -A "$ua" -o g4.html https://images.messagelabs.com/EmailResources/ImplementationGuides/Implementation_Guide_Cluster4.html
+          sed 's/<[^>]*>/ /g' g4.html | tr -s ' \n' | grep -oiE '.{0,120}(messagelabs\.com|spf).{0,120}' | head -20
       - name: Check every proof
         id: verify
         run: uv run --no-sync python tools/verify_proofs.py --json | tee results.jsonl
