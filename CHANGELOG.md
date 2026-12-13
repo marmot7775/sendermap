@@ -19,6 +19,11 @@ fails before anything is published.
   sends reports to rua.easydmarc.com. Its old proof, easydmarc.com's own DMARC record, now sends
   reports to easydmarc.asia, so the weekly proof check failed on 2026-11-30. Nothing changes in
   what the map reports.
+- Symantec MessageLabs' documented setup items are proven on pages the checker can read: the MX
+  host on messagelabs.com's own implementation guide, and the `spf.messagelabs.com` include on a
+  Broadcom TechDocs page. Broadcom's knowledge base now loads its articles in the browser with
+  JavaScript, so the old article pages read as empty and the weekly proof check failed on
+  2026-12-07. Nothing changes in what the map reports.
 
 ## 0.1.15 (2026-11-13)
 
