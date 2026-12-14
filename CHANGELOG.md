@@ -11,6 +11,15 @@ fails before anything is published.
 
 ## Unreleased
 
+- A mailbox or gateway in a name's MX that the SPF walk did not credit is now checked the way
+  a receiver would, by asking the record about one of its sending addresses, before the map says
+  it "receives the domain's mail and is not in its SPF". hubspot.com raised that risk for Google
+  Workspace while its record holds Google's ranges inside HubSpot's own include. A pass is a
+  claim that SPF authorizes the address; a fail keeps the risk and quotes the verdict.
+- The story no longer skips a domain whose mail records match no service, such as one that runs
+  its own mail servers (wikipedia.org, craigslist.org). It says DNS shows mail set up and counts
+  what the map could not name: mail servers, SPF includes, addresses or ranges in SPF, DKIM
+  keys and other records. Before, such a map's story held only the Not checked sentence.
 - Shopify's website host `cdn.shopify.com` is proven on thirdlove.com, a Shopify store whose
   homepage loads a script or stylesheet from it. Its old proof, shopify.com's own homepage, no
   longer does, so the weekly proof check failed on 2026-11-23. Nothing changes in what the map

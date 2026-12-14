@@ -13,12 +13,18 @@ vendor's setup to read, and an error is a gap, except a permerror for passing th
 lookups that find nothing: that is the record's own answer, which a receiver holding to the
 limit gives too, so it is a finding about the record, once per name. The checks share a budget
 of DNS lookups per map, counted through the map's lookups.
+
+One more case is evaluated wherever it occurs: a mailbox or gateway in a name's MX that the walk
+did not credit in that name's SPF record. The record may authorize it by ranges the walk gave to
+another service (hubspot.com's own record holds Google's ranges inside HubSpot's include), and
+"receives the mail and is not in SPF" is a risk, so it is checked the way a receiver would
+before the map says so.
 """
 
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
 from ..model import Claim, Evidence, Finding, Gap, GapKind, Kind, Observed, Outcome, Read, Severity
@@ -52,16 +58,43 @@ class _Ask:
     helo: str
 
 
-async def collect(ctx: Context, needs: Sequence[Partial], claims: Iterable[Claim]) -> Observed:
-    """Evaluate every name in `needs`, in order, for each vendor with a sending address, in the
-    vendor data's order, that `claims` do not already credit there by SPF. Checks run eight at a
-    time; once BUDGET lookups are spent, the rest are left and a gap at each name names them."""
+def receivers(
+    claims: Iterable[Claim], reads: Iterable[Read], sending_ips: Mapping[str, str]
+) -> list[tuple[str, str]]:
+    """Each (name, service) where the service is in the name's MX, has a sending address in the
+    vendor data, and the walk of the name's SPF record, which exists, did not credit it."""
+    claims = list(claims)
     credited = {(c.where, c.service) for c in claims if c.kind in WALKED}
-    asks = [
-        _Ask(need.where, vendor, ip, ctx.catalog.sending_ip_host(vendor))
+    has_spf = {r.where for r in reads if r.record == "spf" and r.outcome is Outcome.FOUND}
+    pairs = (
+        (c.where, c.service)
+        for c in claims
+        if c.kind is Kind.MX and c.service in sending_ips and c.where in has_spf
+    )
+    return [pair for pair in dict.fromkeys(pairs) if pair not in credited]
+
+
+async def collect(
+    ctx: Context,
+    needs: Sequence[Partial],
+    claims: Iterable[Claim],
+    receiving: Sequence[tuple[str, str]] = (),
+) -> Observed:
+    """Evaluate every name in `needs`, in order, for each vendor with a sending address, in the
+    vendor data's order, that `claims` do not already credit there by SPF; then each (name,
+    service) in `receiving` at a name not in `needs`. Checks run eight at a time; once BUDGET
+    lookups are spent, the rest are left and a gap at each name names them."""
+    credited = {(c.where, c.service) for c in claims if c.kind in WALKED}
+    whole = {need.where for need in needs}
+    pairs = [
+        (need.where, vendor)
         for need in needs
-        for vendor, ip in ctx.catalog.sending_ips.items()
+        for vendor in ctx.catalog.sending_ips
         if (need.where, vendor) not in credited
+    ] + [pair for pair in receiving if pair[0] not in whole]
+    asks = [
+        _Ask(where, vendor, ctx.catalog.sending_ips[vendor], ctx.catalog.sending_ip_host(vendor))
+        for where, vendor in pairs
     ]
     start = ctx.dns.count
     done: list[tuple[_Ask, Verdict]] = []

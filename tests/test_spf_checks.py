@@ -72,6 +72,34 @@ async def test_a_fail_makes_no_claim_and_the_setup_reads_missing_with_the_verdic
     assert detail == f"{M365_IP}, one of Microsoft 365's addresses, gets fail at -all"
 
 
+async def test_a_mailbox_in_mx_the_walk_did_not_credit_is_evaluated_before_it_is_a_risk() -> None:
+    # hubspot.com, December 2026: Google in MX, and Google's ranges inside a record the walk
+    # credits to another service, so no include names Google. A receiver passes Google's mail.
+    zone = Zone().add("example.test", "MX", MX)
+    zone.add("example.test", "TXT", f"v=spf1 ip4:{M365_IP}/24 -all")
+    result = await mapped(zone)
+    state, evidence, _ = spf_item(result)
+    assert state is State.PRESENT
+    assert evidence == (Evidence("example.test", "TXT", f"ip4:{M365_IP}/24", CHECKED),)
+    assert not [f for f in result.findings if "is not in its SPF" in f.title]
+
+
+async def test_a_mailbox_in_mx_that_fails_evaluation_stays_a_risk_with_the_verdict() -> None:
+    zone = Zone().add("example.test", "MX", MX).add("example.test", "TXT", "v=spf1 -all")
+    result = await mapped(zone)
+    state, _, detail = spf_item(result)
+    assert state is State.MISSING
+    assert detail == f"{M365_IP}, one of Microsoft 365's addresses, gets fail at -all"
+    (risk,) = [f for f in result.findings if "is not in its SPF" in f.title]
+    assert detail in risk.detail
+
+
+async def test_a_mailbox_in_mx_with_no_spf_record_is_not_evaluated() -> None:
+    result = await mapped(Zone().add("example.test", "MX", MX))
+    state, _, detail = spf_item(result)
+    assert (state, detail) == (State.MISSING, "no SPF record")
+
+
 async def test_without_evaluation_a_hosted_record_leaves_the_setup_not_checked() -> None:
     zone = hosted()
     zone.timeouts.add((asked_name(M365), "TXT"))
