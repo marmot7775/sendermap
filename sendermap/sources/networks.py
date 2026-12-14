@@ -30,6 +30,7 @@ import asyncio
 import ipaddress
 from dataclasses import dataclass
 
+from ..dns import Answer
 from ..model import Claim, Evidence, Gap, GapKind, Kind, Observed, Unknown
 from . import Context
 from .spf import evaluated, spf_records
@@ -160,7 +161,7 @@ async def owner(ctx: Context, ip: ipaddress.IPv4Address | ipaddress.IPv6Address)
         origin_name = ".".join(reversed(str(ip).split("."))) + ".origin.asn.cymru.com"
     else:
         origin_name = ".".join(reversed(ip.exploded.replace(":", ""))) + ".origin6.asn.cymru.com"
-    origin = await ctx.dns.txt(origin_name)
+    origin = await _cymru(ctx, origin_name)
     if not origin.answered:
         return None
     if not origin.ok:
@@ -171,7 +172,7 @@ async def owner(ctx: Context, ip: ipaddress.IPv4Address | ipaddress.IPv6Address)
         key=lambda asn: int(asn[2:]),
     )
     said = [Evidence(origin_name, "TXT", r, ctx.checked_at) for r in origin.records]
-    abouts = await asyncio.gather(*(ctx.dns.txt(f"{asn}.asn.cymru.com") for asn in asns))
+    abouts = await asyncio.gather(*(_cymru(ctx, f"{asn}.asn.cymru.com") for asn in asns))
     if not all(a.answered for a in abouts):
         return None
     named = [(a, a.records[0]) for a in abouts if a.ok]
@@ -181,6 +182,13 @@ async def owner(ctx: Context, ip: ipaddress.IPv4Address | ipaddress.IPv6Address)
     )
     evidence = said + [Evidence(a.name, "TXT", r, ctx.checked_at) for a, r in named]
     return Owner(owners, tuple(evidence))
+
+
+async def _cymru(ctx: Context, name: str) -> Answer:
+    """Team Cymru's TXT answer at `name`, asked a second time when the first got none: its
+    servers often take longer over a first answer than a lookup waits."""
+    answer = await ctx.dns.txt(name)
+    return answer if answer.answered else await ctx.dns.again(name, "TXT")
 
 
 def _asn_order(network: tuple[str, str]) -> tuple[int, str]:
