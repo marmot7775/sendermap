@@ -16,6 +16,7 @@ fails before anything is published.
   other owners' domains, as one domain's senders. Only the registries' own suffixes count:
   a host's suffix such as `github.io` is still mapped. The list comes from the
   publicsuffixlist package, a new dependency that needs no network.
+
 ## 0.1.17 (2026-12-14)
 
 - A map no longer waits on Team Cymru before it checks the sending subdomains. The network
