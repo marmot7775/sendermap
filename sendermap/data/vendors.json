@@ -4756,9 +4756,9 @@
         {
           "value": "Marketo",
           "proof": {
-            "domain": "appsflyer.com",
-            "record": "https://appsflyer.com/",
-            "date": "2026-10-10"
+            "domain": "datadoghq.com",
+            "record": "https://www.datadoghq.com/legal/subprocessors/",
+            "date": "2026-12-14"
           }
         }
       ],
