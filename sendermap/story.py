@@ -110,8 +110,8 @@ def receivers(result: SenderMap) -> str:
 def senders(result: SenderMap) -> str:
     """The configured senders by category, in the map's order, then the likely ones by how each
     is known. "Other" when the receivers sentence named services already."""
-    if not result.senders and not result.unknowns:
-        return nothing(result)
+    if not result.senders:
+        return unmatched(result) if result.unknowns else nothing(result)
     other = " other" if _in_mx(result) else ""
     configured = [s for s in result.senders if s.tier is Tier.CONFIGURED]
     parts = [_configured(configured, other)] if configured else []
@@ -145,6 +145,34 @@ def nothing(result: SenderMap) -> str:
     if not parts:
         return ""
     return f"No sending service shows in DNS for {result.domain}: {_listed(parts)}."
+
+
+# What an unknown is counted as in the sentence, by how its `what` starts, in this order: the
+# start, then the noun for one and for several.
+_UNMATCHED = (
+    ("mail server", "mail server", "mail servers"),
+    ("SPF include", "SPF include", "SPF includes"),
+    ("IP ", "address or range in SPF", "addresses or ranges in SPF"),
+    ("DKIM key", "DKIM key", "DKIM keys"),
+    ("", "other record", "other records"),
+)
+
+
+def unmatched(result: SenderMap) -> str:
+    """With no sender but records the map could not name, what those records are, so a domain
+    that runs its own mail servers does not read as if nothing was found."""
+    counts = [0] * len(_UNMATCHED)
+    for unknown in result.unknowns:
+        counts[next(i for i, row in enumerate(_UNMATCHED) if unknown.what.startswith(row[0]))] += 1
+    parts = [
+        f"{number(count)} {one if count == 1 else several}"
+        for count, (_, one, several) in zip(counts, _UNMATCHED, strict=True)
+        if count
+    ]
+    return (
+        f"DNS shows mail set up for {result.domain}, and the map matched none of it to a "
+        f"service: {_listed(parts)}."
+    )
 
 
 def _configured(configured: Sequence[Service], other: str) -> str:

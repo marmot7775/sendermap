@@ -166,11 +166,7 @@ async def map_domain(
 
         observed = sum((*deep, *(found for found, _ in under)), apex) + logged
         partial = [p for p in (_partial(domain, tree, deep[1]), *(p for _, p in under)) if p]
-        if partial:
-            await say(f"Evaluating SPF at {len(partial)} name{'s' if len(partial) > 1 else ''}")
-            observed += await _guard(
-                spf_checks.collect(ctx, partial, observed.claims), "SPF evaluation", GapKind.SPF
-            )
+        observed += await _evaluated(ctx, partial, observed, say)
         checked = observed.checked_by_name()
         absences = tuple(dict.fromkeys(observed.absences))
         gaps = tuple(dict.fromkeys(observed.gaps))
@@ -282,6 +278,24 @@ async def _subdomain(
         gap = Gap(f"DKIM selectors at {name}", happened, GapKind.DKIM, unasked, SUBDOMAIN_PROBES)
         budget = Observed(gaps=(gap,))
     return first + keys + owned + budget, _partial(name, tree, owned)
+
+
+async def _evaluated(
+    ctx: Context,
+    partial: list[spf_checks.Partial],
+    observed: Observed,
+    say: Callable[[str], Awaitable[None]],
+) -> Observed:
+    """What SPF evaluation adds: at each name the walk could not read in full, and for each
+    mailbox or gateway in a name's MX that the walk did not credit in its SPF record."""
+    receiving = spf_checks.receivers(observed.claims, observed.reads, ctx.catalog.sending_ips)
+    if not partial and not receiving:
+        return Observed()
+    count = len({p.where for p in partial} | {where for where, _ in receiving})
+    await say(f"Evaluating SPF at {count} name{'s' if count > 1 else ''}")
+    return await _guard(
+        spf_checks.collect(ctx, partial, observed.claims, receiving), "SPF evaluation", GapKind.SPF
+    )
 
 
 def _partial(where: str, tree: spf.SpfTree, owned: Observed) -> spf_checks.Partial | None:

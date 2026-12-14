@@ -271,6 +271,28 @@ def test_a_map_with_no_sender_states_what_was_checked() -> None:
     )
 
 
+def test_records_matched_to_no_service_are_counted_not_passed_over() -> None:
+    # A domain that runs its own mail servers has no service in the map and is not empty.
+    def unknown(what: str, value: str) -> Unknown:
+        return Unknown(what, value, DOMAIN, Evidence(DOMAIN, "TXT", value, CHECKED))
+
+    unknowns = (
+        unknown("mail server", "mx1.acme.test"),
+        unknown("mail server", "mx2.acme.test"),
+        unknown("SPF include", "_spf.acme.test"),
+        unknown("IP range in SPF", "192.0.2.0/24"),
+        unknown("IP address in SPF", "198.51.100.7"),
+        unknown("DKIM key", "s1"),
+        unknown("CNAME at mail", "host.acme.test"),
+    )
+    mapped = replace(nothing(dkim_selectors=("s1",)), unknowns=unknowns)
+    assert story.write(mapped) == (
+        "DNS shows mail set up for acme.test, and the map matched none of it to a service: two "
+        "mail servers, one SPF include, two addresses or ranges in SPF, one DKIM key, and one "
+        "other record."
+    )
+
+
 def test_a_null_mx_and_a_dkim_wildcard_are_said_as_they_are() -> None:
     null = Finding(Severity.NOTE, "The domain accepts no mail", "")
     mapped = replace(nothing(denial=Denial.WILDCARD), findings=(null,))
@@ -291,7 +313,11 @@ def test_a_part_whose_check_has_a_gap_is_left_to_the_last_sentence() -> None:
 def test_no_absence_is_stated_beside_an_unrecognised_sender_or_without_a_record_of_asking() -> None:
     evidence = Evidence(DOMAIN, "MX", "10 mx.acme.test", CHECKED)
     unknown = Unknown("mail server", "mx.acme.test", DOMAIN, evidence)
-    assert story.write(replace(nothing(), unknowns=(unknown,))) == ""
+    # The unrecognised sender is said; that nothing sends is not.
+    assert story.write(replace(nothing(), unknowns=(unknown,))) == (
+        "DNS shows mail set up for acme.test, and the map matched none of it to a service: one "
+        "mail server."
+    )
     assert story.write(SenderMap(DOMAIN, (), Run(CHECKED, 0.0, 0, "fake zone"))) == ""
 
 
