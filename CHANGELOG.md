@@ -11,6 +11,8 @@ fails before anything is published.
 
 ## Unreleased
 
+## 0.1.18 (2026-12-14)
+
 - A public suffix such as `co.uk` or `gov.uk` is refused as not a domain, as `com` already
   was. The map searched it for subdomains and reported names such as mg.co.uk, which are
   other owners' domains, as one domain's senders. Only the registries' own suffixes count:
