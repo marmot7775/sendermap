@@ -89,6 +89,9 @@ class SetupRule:
     values: tuple[str, ...]
     proof: Proof
     note: str | None = None
+    # For a DKIM item: the vendor lets an admin choose the selector name, so the names listed
+    # are its defaults and a key may sit under another.
+    selector_chosen: bool = False
 
     @property
     def selectors(self) -> tuple[str, ...]:
@@ -500,7 +503,10 @@ def _setup(vendor: str, block: dict[str, Any], rules: tuple[Rule, ...]) -> tuple
         proof = proofs.parse(raw["proof"])
         proofs.check(where, proof)
         proofs.check_record(where, "setup", proof)
-        found.append(SetupRule(vendor, record, need, values, proof, raw.get("note")))
+        chosen = raw.get("selector_chosen", False)
+        if chosen is not False and (chosen is not True or record != "dkim"):
+            raise ValueError(f"{where}: selector_chosen is true, and only on a dkim record")
+        found.append(SetupRule(vendor, record, need, values, proof, raw.get("note"), chosen))
     return tuple(found)
 
 

@@ -1,6 +1,6 @@
 # Who handles email for allbirds.com?
 
-**15 services handle email for allbirds.com. 3 things need fixing.**
+**15 services handle email for allbirds.com. 4 things need fixing.**
 
 Microsoft 365 receives the domain's mail and has a DKIM key in place to sign it.
 
@@ -19,7 +19,7 @@ Likely sends: one clue points to it, such as a key named for it.
 - **Microsoft 365** (Mailbox): receives your mail; setup complete
 - **Amazon SES** (Transactional): set up to send
 - **Freshdesk** (Support and CRM): set up to send
-- **Google Workspace** (Mailbox): set up to send; setup incomplete
+- **Google Workspace** (Mailbox): set up to send; setup not fully checked
 - **Iterable** (Marketing): set up to send
 - **Mailchimp** (Marketing): set up to send; setup complete
 - **Mailgun** (Transactional): set up to send; setup complete
@@ -40,11 +40,15 @@ Problems found in the setup, most serious first.
 
    Some receivers already treat 1024-bit RSA keys as weak. Rotate to 2048-bit.
 
-2. **Google Workspace at alerts.allbirds.com and mail.allbirds.com has no DKIM** (warning)
+2. **Google Workspace at alerts.allbirds.com shows no key at its default selector** (warning)
 
-   Its documented setup needs it and the map shows it missing: no key at google._domainkey, a name that does not exist.
+   At alerts.allbirds.com, the default selector holds no key: no key at google._domainkey, a name that does not exist. Google Workspace lets an admin choose the selector name, so its key may sit under a name the map did not ask. If DKIM was never turned on for Google Workspace, the mail it sends as the domain is unsigned and passes DMARC on SPF alone. If it signs under another selector name, nothing is wrong: check the name in its admin console or in the DKIM-Signature of a message it sent.
 
-3. **Mailjet at allbirds.com has no DKIM** (warning)
+3. **Google Workspace at mail.allbirds.com shows no key at its default selector** (warning)
+
+   At mail.allbirds.com, the default selector holds no key: no key at google._domainkey, a name that does not exist. Google Workspace lets an admin choose the selector name, so its key may sit under a name the map did not ask. If DKIM was never turned on for Google Workspace, the mail it sends as the domain is unsigned and passes DMARC on SPF alone. If it signs under another selector name, nothing is wrong: check the name in its admin console or in the DKIM-Signature of a message it sent.
+
+4. **Mailjet at allbirds.com has no DKIM** (warning)
 
    Its documented setup needs it and the map shows it missing: no key at mailjet._domainkey, a name that does not exist.
 
@@ -104,7 +108,7 @@ Mailbox · set up to send
 - MX for a subdomain's mail: aspmx.l.google.com, alt1.aspmx.l.google.com, alt2.aspmx.l.google.com at mail.allbirds.com
 - SPF: include:_spf.google.com at alerts.allbirds.com and mail.allbirds.com
 - DKIM key: google (2048 bit, named for it)
-- Setup: incomplete: DKIM missing at alerts.allbirds.com and mail.allbirds.com
+- Setup: not fully checked: DKIM not checked (the default selector holds no key: no key at google._domainkey, a name that does not exist. Google Workspace lets an admin choose the selector name, so its key may sit under a name the map did not ask) at alerts.allbirds.com and mail.allbirds.com
 
 ### Iterable
 

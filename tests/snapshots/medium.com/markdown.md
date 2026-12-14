@@ -45,9 +45,9 @@ Problems found in the setup, most serious first.
 
    Its documented setup needs it and the map shows it missing: no SPF record.
 
-4. **Google Workspace at mail.medium.com has no DKIM** (warning)
+4. **Google Workspace at mail.medium.com shows no key at its default selector** (warning)
 
-   Its documented setup needs it and the map shows it missing: no key at google._domainkey, a name that does not exist.
+   At mail.medium.com, the default selector holds no key: no key at google._domainkey, a name that does not exist. Google Workspace lets an admin choose the selector name, so its key may sit under a name the map did not ask. If DKIM was never turned on for Google Workspace, the mail it sends as the domain is unsigned and passes DMARC on SPF alone. If it signs under another selector name, nothing is wrong: check the name in its admin console or in the DKIM-Signature of a message it sent.
 
 ## Good to know
 
@@ -76,7 +76,7 @@ Mailbox · receives your mail
 - SPF: include:_spf.google.com
 - MX for a subdomain's mail: aspmx.l.google.com, alt1.aspmx.l.google.com and 3 more at mail.medium.com
 - DKIM key: google (1024 bit, named for it)
-- Setup: incomplete: SPF missing at mail.medium.com, DKIM missing at mail.medium.com
+- Setup: incomplete: SPF missing at mail.medium.com, DKIM not checked (the default selector holds no key: no key at google._domainkey, a name that does not exist. Google Workspace lets an admin choose the selector name, so its key may sit under a name the map did not ask) at mail.medium.com
 
 ### Amazon SES
 

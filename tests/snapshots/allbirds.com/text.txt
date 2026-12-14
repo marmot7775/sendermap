@@ -1,5 +1,5 @@
 Who handles email for allbirds.com?
-  15 services handle email for allbirds.com. 3 things need fixing.
+  15 services handle email for allbirds.com. 4 things need fixing.
 
   Microsoft 365 receives the domain's mail and has a DKIM key in place to sign it.
   Twelve other services are set up to send as the domain: six transactional (Amazon SES, Mailgun,   
@@ -13,31 +13,42 @@ Who handles your email
   Set up to send: its records for sending are in your DNS.
   Likely sends: one clue points to it, such as a key named for it.
 
-  ●  Microsoft 365     Mailbox            Receives your mail  ✓ setup complete  
-  ●  Amazon SES        Transactional      Set up to send                        
-  ●  Freshdesk         Support and CRM    Set up to send                        
-  ●  Google Workspace  Mailbox            Set up to send      ⚠ setup incomplete
-  ●  Iterable          Marketing          Set up to send                        
-  ●  Mailchimp         Marketing          Set up to send      ✓ setup complete  
-  ●  Mailgun           Transactional      Set up to send      ✓ setup complete  
-  ●  Mailjet           Transactional      Set up to send      ⚠ setup incomplete
-  ●  Postmark          Transactional      Set up to send      ✓ setup complete  
-  ●  SendGrid          Transactional      Set up to send      ✓ setup complete  
-  ●  Shopify           Commerce and apps  Set up to send                        
-  ●  SparkPost         Transactional      Set up to send      ✓ setup complete  
-  ●  Zendesk           Support and CRM    Set up to send      ✓ setup complete  
-  ◐  Customer.io       Marketing          Likely sends        from: DKIM key    
-  ◐  Mandrill          Transactional      Likely sends        from: DKIM key    
+  ●  Microsoft 365     Mailbox            Receives your mail  ✓ setup complete         
+  ●  Amazon SES        Transactional      Set up to send                               
+  ●  Freshdesk         Support and CRM    Set up to send                               
+  ●  Google Workspace  Mailbox            Set up to send      ? setup not fully checked
+  ●  Iterable          Marketing          Set up to send                               
+  ●  Mailchimp         Marketing          Set up to send      ✓ setup complete         
+  ●  Mailgun           Transactional      Set up to send      ✓ setup complete         
+  ●  Mailjet           Transactional      Set up to send      ⚠ setup incomplete       
+  ●  Postmark          Transactional      Set up to send      ✓ setup complete         
+  ●  SendGrid          Transactional      Set up to send      ✓ setup complete         
+  ●  Shopify           Commerce and apps  Set up to send                               
+  ●  SparkPost         Transactional      Set up to send      ✓ setup complete         
+  ●  Zendesk           Support and CRM    Set up to send      ✓ setup complete         
+  ◐  Customer.io       Marketing          Likely sends        from: DKIM key           
+  ◐  Mandrill          Transactional      Likely sends        from: DKIM key           
 
 What to fix
   Problems found in the setup, most serious first.
 
   1 ▲ Two DKIM keys at allbirds.com are 1024-bit: k1 (Mailchimp) and mandrill (Mandrill)
       Some receivers already treat 1024-bit RSA keys as weak. Rotate to 2048-bit.       
-  2 ▲ Google Workspace at alerts.allbirds.com and mail.allbirds.com has no DKIM                     
-      Its documented setup needs it and the map shows it missing: no key at google._domainkey, a    
-      name that does not exist.                                                                     
-  3 ▲ Mailjet at allbirds.com has no DKIM                                                           
+  2 ▲ Google Workspace at alerts.allbirds.com shows no key at its default selector                  
+      At alerts.allbirds.com, the default selector holds no key: no key at google._domainkey, a name
+      that does not exist. Google Workspace lets an admin choose the selector name, so its key may  
+      sit under a name the map did not ask. If DKIM was never turned on for Google Workspace, the   
+      mail it sends as the domain is unsigned and passes DMARC on SPF alone. If it signs under      
+      another selector name, nothing is wrong: check the name in its admin console or in the        
+      DKIM-Signature of a message it sent.                                                          
+  3 ▲ Google Workspace at mail.allbirds.com shows no key at its default selector                    
+      At mail.allbirds.com, the default selector holds no key: no key at google._domainkey, a name  
+      that does not exist. Google Workspace lets an admin choose the selector name, so its key may  
+      sit under a name the map did not ask. If DKIM was never turned on for Google Workspace, the   
+      mail it sends as the domain is unsigned and passes DMARC on SPF alone. If it signs under      
+      another selector name, nothing is wrong: check the name in its admin console or in the        
+      DKIM-Signature of a message it sent.                                                          
+  4 ▲ Mailjet at allbirds.com has no DKIM                                                           
       Its documented setup needs it and the map shows it missing: no key at mailjet._domainkey, a   
       name that does not exist.                                                                     
 
@@ -80,7 +91,10 @@ The proof, service by service
                                 at mail.allbirds.com                                                
     SPF                         include:_spf.google.com at alerts.allbirds.com and mail.allbirds.com
     DKIM key                    google (2048 bit, named for it)                                     
-    Setup                       incomplete: DKIM missing at alerts.allbirds.com and                 
+    Setup                       not fully checked: DKIM not checked (the default selector holds no  
+                                key: no key at google._domainkey, a name that does not exist. Google
+                                Workspace lets an admin choose the selector name, so its key may sit
+                                under a name the map did not ask) at alerts.allbirds.com and        
                                 mail.allbirds.com                                                   
 
   Iterable  ·  Marketing  ·  set up to send

@@ -104,8 +104,8 @@
 </details>
 </li>
 <li class="finding warning">
-<h4>Google Workspace at receipts.glossier.com has no DKIM</h4>
-<p>Its documented setup needs it and the map shows it missing: no key at google._domainkey, a name with no TXT record; this zone gives that answer for every name that does not exist.</p>
+<h4>Google Workspace at receipts.glossier.com shows no key at its default selector</h4>
+<p>At receipts.glossier.com, the default selector holds no key: no key at google._domainkey, a name with no TXT record; this zone gives that answer for every name that does not exist. Google Workspace lets an admin choose the selector name, so its key may sit under a name the map did not ask. If DKIM was never turned on for Google Workspace, the mail it sends as the domain is unsigned and passes DMARC on SPF alone. If it signs under another selector name, nothing is wrong: check the name in its admin console or in the DKIM-Signature of a message it sent.</p>
 <details class="records"><summary>Records</summary>
 <ul class="records">
 <li class="ev mono">google._domainkey.receipts.glossier.com TXT no record of this type</li>
@@ -151,7 +151,7 @@
 <li><span class="kind">MX for a subdomain&#x27;s mail</span>: aspmx.l.google.com, alt1.aspmx.l.google.com and 3 more at receipts.glossier.com</li>
 <li><span class="kind">DKIM key</span>: google (2048 bit, named for it)</li>
 </ul>
-<p class="setup">setup incomplete: SPF missing at receipts.glossier.com, DKIM missing at receipts.glossier.com</p>
+<p class="setup">setup incomplete: SPF missing at receipts.glossier.com, DKIM not checked (the default selector holds no key: no key at google._domainkey, a name with no TXT record; this zone gives that answer for every name that does not exist. Google Workspace lets an admin choose the selector name, so its key may sit under a name the map did not ask) at receipts.glossier.com</p>
 <details class="records"><summary>All records</summary>
 <p class="kind">MX</p>
 <ul class="records">
@@ -177,7 +177,7 @@
 <ul class="records">
 <li class="ev mono">google._domainkey.glossier.com TXT v=DKIM1; k=rsa; p=MIIBIjANBgkq..., 2048-bit, fp 40785b4787f0f30f via glossier.com MX 10 aspmx.l.google.com</li>
 </ul>
-<p class="setup">setup incomplete: SPF present at glossier.com, DKIM present at glossier.com, MX present at glossier.com and receipts.glossier.com, bounce CNAME not needed at glossier.com and receipts.glossier.com, SPF missing at receipts.glossier.com, DKIM missing at receipts.glossier.com</p>
+<p class="setup">setup incomplete: SPF present at glossier.com, DKIM present at glossier.com, MX present at glossier.com and receipts.glossier.com, bounce CNAME not needed at glossier.com and receipts.glossier.com, SPF missing at receipts.glossier.com, DKIM not checked (the default selector holds no key: no key at google._domainkey, a name with no TXT record; this zone gives that answer for every name that does not exist. Google Workspace lets an admin choose the selector name, so its key may sit under a name the map did not ask) at receipts.glossier.com</p>
 </details>
 </div>
 </article>

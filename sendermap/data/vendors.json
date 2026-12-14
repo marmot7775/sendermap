@@ -2963,6 +2963,7 @@
           "values": [
             "google"
           ],
+          "selector_chosen": true,
           "proof": {
             "domain": "google.com",
             "record": "https://knowledge.workspace.google.com/admin/security/set-up-dkim",

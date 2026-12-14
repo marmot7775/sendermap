@@ -11,6 +11,12 @@ fails before anything is published.
 
 ## Unreleased
 
+- A missing key at Google Workspace's default selector is no longer stated as "does not sign
+  it" when other selectors exist at the name. Google lets an admin choose the selector name, so
+  the map cannot tell another name from no key at all: the setup item reads not checked, and a
+  warning, "no key shows at its default selector", says how to settle it. twilio.com,
+  sendgrid.com and squarespace.com got the risk. It stays a risk where `_domainkey` holds no
+  selector at all. `vendors.json` marks such a DKIM rule with `selector_chosen`.
 - A mailbox or gateway in a name's MX that the SPF walk did not credit is now checked the way
   a receiver would, by asking the record about one of its sending addresses, before the map says
   it "receives the domain's mail and is not in its SPF". hubspot.com raised that risk for Google

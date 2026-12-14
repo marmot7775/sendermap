@@ -88,6 +88,51 @@ async def test_a_mailbox_in_mx_that_does_not_sign_is_a_risk_with_the_negative_an
     assert risk.evidence == dkim.evidence
 
 
+def google(*, selectors: bool) -> Zone:
+    """Google Workspace in MX and SPF with no key at google._domainkey; with `selectors`, other
+    selectors exist at the domain."""
+    zone = Zone().add("example.test", "MX", "1 smtp.google.com")
+    zone.add("example.test", "TXT", "v=spf1 include:_spf.google.com -all")
+    return zone.selectors_exist("example.test") if selectors else zone
+
+
+async def test_a_default_selector_with_no_key_is_a_warning_where_the_admin_may_choose_the_name(
+    offline: httpx.AsyncClient,
+) -> None:
+    # twilio.com, December 2026: no google._domainkey, other selectors in the zone. Google lets
+    # an admin choose the selector name, so the map cannot say the mail is unsigned.
+    result = await mapped(google(selectors=True), offline)
+    dkim = item(result, "Google Workspace", "dkim")
+    assert dkim.state is State.NOT_CHECKED
+    assert dkim.detail == (
+        "the default selector holds no key: no key at google._domainkey, a name that does not "
+        "exist. Google Workspace lets an admin choose the selector name, so its key may sit "
+        "under a name the map did not ask"
+    )
+    assert not [f for f in result.findings if "does not sign" in f.title]
+    (warning,) = [f for f in result.findings if "default selector" in f.title]
+    assert warning.severity is Severity.WARNING
+    assert warning.title == (
+        "Google Workspace receives the domain's mail and no key shows at its default selector"
+    )
+    assert warning.evidence == dkim.evidence
+
+
+async def test_a_default_selector_with_no_key_is_a_risk_where_no_selector_exists_at_all(
+    offline: httpx.AsyncClient,
+) -> None:
+    result = await mapped(google(selectors=False), offline)
+    assert item(result, "Google Workspace", "dkim").state is State.MISSING
+    (risk,) = [f for f in result.findings if "does not sign" in f.title]
+    assert risk.severity is Severity.RISK
+    assert not [f for f in result.findings if "default selector" in f.title]
+
+
+def test_selector_chosen_is_true_and_only_on_a_dkim_record() -> None:
+    chosen = [r for rules in catalog.load().setups.values() for r in rules if r.selector_chosen]
+    assert [(r.vendor, r.record) for r in chosen] == [("Google Workspace", "dkim")]
+
+
 async def test_a_mailbox_in_mx_missing_from_spf_is_a_risk_with_the_record_read(
     offline: httpx.AsyncClient,
 ) -> None:
