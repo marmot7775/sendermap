@@ -11,6 +11,7 @@ dependencies = [
     "dnspython>=2.9.2",
     "httpx>=0.28",
     "idna>=3.7",  # IDNA 2008 with UTS 46, as browsers and registries encode names
+    "publicsuffixlist>=1.0.2",  # co.uk is a registry, not one owner's domain
     "rich>=13.9",
 ]
 keywords = ["email", "dns", "spf", "dkim", "dmarc", "deliverability"]
