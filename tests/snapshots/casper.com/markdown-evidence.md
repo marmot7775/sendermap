@@ -1,6 +1,6 @@
 # Who handles email for casper.com?
 
-**14 services handle email for casper.com. 4 things need fixing.**
+**14 services handle email for casper.com. 5 things need fixing.**
 
 Google Workspace receives the domain's mail and has a DKIM key in place to sign it.
 
@@ -59,14 +59,19 @@ Problems found in the setup, most serious first.
    - `e.casper.com TXT v=spf1 include:mailgun.org ~all`
    - `mail.casper.com TXT v=spf1 include:cust-spf.exacttarget.com -all`
 
-3. **Google Workspace at e.casper.com and mail.casper.com has no DKIM** (warning)
+3. **Google Workspace at e.casper.com shows no key at its default selector** (warning)
 
-   Its documented setup needs it and the map shows it missing: no key at google._domainkey, a name that does not exist.
+   At e.casper.com, the default selector holds no key: no key at google._domainkey, a name that does not exist. Google Workspace lets an admin choose the selector name, so its key may sit under a name the map did not ask. If DKIM was never turned on for Google Workspace, the mail it sends as the domain is unsigned and passes DMARC on SPF alone. If it signs under another selector name, nothing is wrong: check the name in its admin console or in the DKIM-Signature of a message it sent.
 
    - `google._domainkey.e.casper.com TXT no such name`
+
+4. **Google Workspace at mail.casper.com shows no key at its default selector** (warning)
+
+   At mail.casper.com, the default selector holds no key: no key at google._domainkey, a name that does not exist. Google Workspace lets an admin choose the selector name, so its key may sit under a name the map did not ask. If DKIM was never turned on for Google Workspace, the mail it sends as the domain is unsigned and passes DMARC on SPF alone. If it signs under another selector name, nothing is wrong: check the name in its admin console or in the DKIM-Signature of a message it sent.
+
    - `google._domainkey.mail.casper.com TXT no such name`
 
-4. **Google Workspace at orders.casper.com has no SPF** (warning)
+5. **Google Workspace at orders.casper.com has no SPF** (warning)
 
    Its documented setup needs it and the map shows it missing: no SPF record.
 
@@ -134,7 +139,7 @@ Mailbox · receives your mail
 - DKIM keys: google (1024 and 2048 bit, named for it) at casper.com and orders.casper.com
   - `google._domainkey.casper.com TXT v=DKIM1; k=rsa; p=MIGfMA0GCSqG..., 1024-bit, fp e6d74f2ed99fdbb5 via casper.com TXT include:_spf.google.com`
   - `google._domainkey.orders.casper.com TXT v=DKIM1; k=rsa; p=MIIBIjANBgkq..., 2048-bit, fp 66efacf170b65970 via orders.casper.com MX 25 aspmx.l.google.com`
-- Setup: incomplete: SPF present at casper.com, DKIM present at casper.com and orders.casper.com, MX present at casper.com, e.casper.com, mail.casper.com and orders.casper.com, bounce CNAME not needed at casper.com, e.casper.com, mail.casper.com and orders.casper.com, SPF missing at e.casper.com, mail.casper.com and orders.casper.com, DKIM missing at e.casper.com and mail.casper.com
+- Setup: incomplete: SPF present at casper.com, DKIM present at casper.com and orders.casper.com, MX present at casper.com, e.casper.com, mail.casper.com and orders.casper.com, bounce CNAME not needed at casper.com, e.casper.com, mail.casper.com and orders.casper.com, SPF missing at e.casper.com, mail.casper.com and orders.casper.com, DKIM not checked (the default selector holds no key: no key at google._domainkey, a name that does not exist. Google Workspace lets an admin choose the selector name, so its key may sit under a name the map did not ask) at e.casper.com and mail.casper.com
 
 ### Campaign Monitor
 

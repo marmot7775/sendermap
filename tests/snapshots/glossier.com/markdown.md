@@ -42,9 +42,9 @@ Problems found in the setup, most serious first.
 
    Its documented setup needs it and the map shows it missing: 209.85.220.41, one of Google Workspace's addresses, gets softfail at ~all.
 
-3. **Google Workspace at receipts.glossier.com has no DKIM** (warning)
+3. **Google Workspace at receipts.glossier.com shows no key at its default selector** (warning)
 
-   Its documented setup needs it and the map shows it missing: no key at google._domainkey, a name with no TXT record; this zone gives that answer for every name that does not exist.
+   At receipts.glossier.com, the default selector holds no key: no key at google._domainkey, a name with no TXT record; this zone gives that answer for every name that does not exist. Google Workspace lets an admin choose the selector name, so its key may sit under a name the map did not ask. If DKIM was never turned on for Google Workspace, the mail it sends as the domain is unsigned and passes DMARC on SPF alone. If it signs under another selector name, nothing is wrong: check the name in its admin console or in the DKIM-Signature of a message it sent.
 
 ## Good to know
 
@@ -76,7 +76,7 @@ Mailbox · receives your mail
 - SPF passes its address: ip4:209.85.128.0/17
 - MX for a subdomain's mail: aspmx.l.google.com, alt1.aspmx.l.google.com and 3 more at receipts.glossier.com
 - DKIM key: google (2048 bit, named for it)
-- Setup: incomplete: SPF missing at receipts.glossier.com, DKIM missing at receipts.glossier.com
+- Setup: incomplete: SPF missing at receipts.glossier.com, DKIM not checked (the default selector holds no key: no key at google._domainkey, a name with no TXT record; this zone gives that answer for every name that does not exist. Google Workspace lets an admin choose the selector name, so its key may sit under a name the map did not ask) at receipts.glossier.com
 
 ### Help Scout
 

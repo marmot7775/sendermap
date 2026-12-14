@@ -1,6 +1,6 @@
 <header class="view-head">
 <h2>Who handles email for allbirds.com?</h2>
-<p class="summary"><strong class="to-fix">15 services handle email for allbirds.com. 3 things need fixing.</strong></p>
+<p class="summary"><strong class="to-fix">15 services handle email for allbirds.com. 4 things need fixing.</strong></p>
 <p class="checked">Checked 2026-10-12 01:24 UTC: 803 DNS lookups in 0.0 s over Google DNS over HTTPS.</p>
 </header>
 <div class="lead">
@@ -43,7 +43,7 @@
 <td class="name"><span class="dot configured"></span><a href="#service-google-workspace">Google Workspace</a></td>
 <td class="category">Mailbox</td>
 <td><span class="badge b-configured">Set up to send</span></td>
-<td class="state incomplete">⚠ setup incomplete</td>
+<td class="state unchecked">? setup not fully checked</td>
 </tr>
 <tr>
 <td class="name"><span class="dot configured"></span><a href="#service-iterable">Iterable</a></td>
@@ -129,12 +129,20 @@
 </details>
 </li>
 <li class="finding warning">
-<h4>Google Workspace at alerts.allbirds.com and mail.allbirds.com has no DKIM</h4>
-<p>Its documented setup needs it and the map shows it missing: no key at google._domainkey, a name that does not exist.</p>
+<h4>Google Workspace at alerts.allbirds.com shows no key at its default selector</h4>
+<p>At alerts.allbirds.com, the default selector holds no key: no key at google._domainkey, a name that does not exist. Google Workspace lets an admin choose the selector name, so its key may sit under a name the map did not ask. If DKIM was never turned on for Google Workspace, the mail it sends as the domain is unsigned and passes DMARC on SPF alone. If it signs under another selector name, nothing is wrong: check the name in its admin console or in the DKIM-Signature of a message it sent.</p>
 <details class="records"><summary>Records</summary>
 <ul class="records">
 <li class="ev mono">google._domainkey.alerts.allbirds.com TXT no such name</li>
 <li class="ev mono">_domainkey.alerts.allbirds.com TXT no record of this type</li>
+</ul>
+</details>
+</li>
+<li class="finding warning">
+<h4>Google Workspace at mail.allbirds.com shows no key at its default selector</h4>
+<p>At mail.allbirds.com, the default selector holds no key: no key at google._domainkey, a name that does not exist. Google Workspace lets an admin choose the selector name, so its key may sit under a name the map did not ask. If DKIM was never turned on for Google Workspace, the mail it sends as the domain is unsigned and passes DMARC on SPF alone. If it signs under another selector name, nothing is wrong: check the name in its admin console or in the DKIM-Signature of a message it sent.</p>
+<details class="records"><summary>Records</summary>
+<ul class="records">
 <li class="ev mono">google._domainkey.mail.allbirds.com TXT no such name</li>
 <li class="ev mono">_domainkey.mail.allbirds.com TXT no record of this type</li>
 </ul>
@@ -284,7 +292,7 @@
 <li><span class="kind">SPF</span>: include:_spf.google.com at alerts.allbirds.com and mail.allbirds.com</li>
 <li><span class="kind">DKIM key</span>: google (2048 bit, named for it)</li>
 </ul>
-<p class="setup">setup incomplete: DKIM missing at alerts.allbirds.com and mail.allbirds.com</p>
+<p class="setup">setup not fully checked: DKIM not checked (the default selector holds no key: no key at google._domainkey, a name that does not exist. Google Workspace lets an admin choose the selector name, so its key may sit under a name the map did not ask) at alerts.allbirds.com and mail.allbirds.com</p>
 <details class="records"><summary>All records</summary>
 <p class="kind">SPF ranges</p>
 <ul class="records">
@@ -312,7 +320,7 @@
 <ul class="records">
 <li class="ev mono">google._domainkey.allbirds.com TXT v=DKIM1; k=rsa; p=MIIBIjANBgkq..., 2048-bit, fp d8f8fdab59ca9b21</li>
 </ul>
-<p class="setup">setup incomplete: SPF present at allbirds.com, alerts.allbirds.com and mail.allbirds.com, DKIM present at allbirds.com, MX not used (optional, MX at allbirds.com) at allbirds.com, bounce CNAME not needed at allbirds.com, alerts.allbirds.com and mail.allbirds.com, DKIM missing at alerts.allbirds.com and mail.allbirds.com, MX not used (optional, MX at alerts.allbirds.com) at alerts.allbirds.com, MX present at mail.allbirds.com</p>
+<p class="setup">setup not fully checked: SPF present at allbirds.com, alerts.allbirds.com and mail.allbirds.com, DKIM present at allbirds.com, MX not used (optional, MX at allbirds.com) at allbirds.com, bounce CNAME not needed at allbirds.com, alerts.allbirds.com and mail.allbirds.com, DKIM not checked (the default selector holds no key: no key at google._domainkey, a name that does not exist. Google Workspace lets an admin choose the selector name, so its key may sit under a name the map did not ask) at alerts.allbirds.com and mail.allbirds.com, MX not used (optional, MX at alerts.allbirds.com) at alerts.allbirds.com, MX present at mail.allbirds.com</p>
 </details>
 </div>
 </article>

@@ -2963,6 +2963,7 @@
           "values": [
             "google"
           ],
+          "selector_chosen": true,
           "proof": {
             "domain": "google.com",
             "record": "https://knowledge.workspace.google.com/admin/security/set-up-dkim",
@@ -4755,9 +4756,9 @@
         {
           "value": "Marketo",
           "proof": {
-            "domain": "appsflyer.com",
-            "record": "https://appsflyer.com/",
-            "date": "2026-10-10"
+            "domain": "datadoghq.com",
+            "record": "https://www.datadoghq.com/legal/subprocessors/",
+            "date": "2026-12-14"
           }
         }
       ],

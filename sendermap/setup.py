@@ -42,6 +42,9 @@ SPF_KINDS = frozenset({Kind.SPF_INCLUDE, Kind.SPF_NETWORK, Kind.SPF_EVALUATED})
 CNAME_KINDS = {"return_path": Kind.RETURN_PATH, "tracking": Kind.TRACKING}
 MX_KINDS = frozenset({Kind.MX, Kind.SUBDOMAIN_MAILBOX, Kind.SUBDOMAIN_MX})
 RECEIVERS = frozenset({"Mailbox", "Security gateway"})
+# How a DKIM item's detail starts when only the vendor's default selector names were asked and
+# the vendor lets an admin choose another.
+DEFAULT_ONLY = "the default selector holds no key"
 # How each record reads in a setup line.
 WORDS = {
     "spf": "SPF",
@@ -296,11 +299,25 @@ def _unfound(rule: SetupRule, where: str, question: str, asked: Asked) -> SetupI
         cap = next((g for g in asked.gaps if g.asked == f"DKIM selectors at {where}"), None)
         why = f"{cap.asked}: {cap.happened.rstrip('.')}" if cap else "not asked"
         return _not_checked(rule, question, f"{_listed(unasked)} not asked ({why})")
-    none = [r for r in reads.values() if r]
+    return _nothing_answered(rule, question, [r for r in reads.values() if r], record, absent)
+
+
+def _nothing_answered(
+    rule: SetupRule, question: str, none: list[Read], record: Checked, absent: Absence | None
+) -> SetupItem:
+    """Every name the setup names was asked, or an absence covers it, and none holds a key:
+    missing, or not checked where selectors exist and the vendor lets an admin choose the
+    name, which the map cannot tell from no key at all."""
     evidence = tuple(e for r in none for e in r.evidence)
     if absent:
         evidence = tuple(dict.fromkeys((*evidence, *absent.evidence)))
-    detail = _missing_words(current, none, record, absent)
+    detail = _missing_words(rule.selectors, none, record, absent)
+    if rule.selector_chosen and not (absent and absent.happened.startswith(NO_SELECTORS)):
+        detail = (
+            f"{DEFAULT_ONLY}: {detail}. {rule.vendor} lets an admin choose the selector name, "
+            "so its key may sit under a name the map did not ask"
+        )
+        return SetupItem(rule.record, rule.need, State.NOT_CHECKED, evidence, question, detail)
     return SetupItem(rule.record, rule.need, State.MISSING, evidence, question, detail)
 
 
@@ -367,6 +384,10 @@ def _findings(service: Service, setups: tuple[Setup, ...], domain: str) -> list[
             c.kind is Kind.MX and c.where == setup.where for c in service.claims
         )
         for item in setup.items:
+            if item.detail.startswith(DEFAULT_ONLY):
+                found.append(
+                    _default_selector(service.name, setup.where, item, in_mx=in_mx, likely=likely)
+                )
             if item.state is not State.MISSING:
                 continue
             if in_mx and item.record in ("dkim", "spf"):
@@ -374,6 +395,27 @@ def _findings(service: Service, setups: tuple[Setup, ...], domain: str) -> list[
             elif item.need is Need.REQUIRED:
                 found.append(_lacking(service.name, setup.where, item, likely=likely))
     return found
+
+
+def _default_selector(
+    name: str, where: str, item: SetupItem, *, in_mx: bool, likely: bool
+) -> Finding:
+    """The finding for a vendor whose default selector holds no key while the admin may have
+    chosen another: a warning, since the map cannot tell that from no key at all."""
+    title = (
+        f"{name} receives the domain's mail and no key shows at its default selector"
+        if in_mx
+        else f"{name} at {where} shows no key at its default selector"
+    )
+    detail = (
+        f"At {where}, {item.detail}. If DKIM was never turned on for {name}, the mail it sends "
+        "as the domain is unsigned and passes DMARC on SPF alone. If it signs under another "
+        "selector name, nothing is wrong: check the name in its admin console or in the "
+        "DKIM-Signature of a message it sent."
+    )
+    if likely:
+        detail += " The map shows this service only as likely, so check it still sends first."
+    return Finding(Severity.NOTE if likely else Severity.WARNING, title, detail, item.evidence)
 
 
 def _receiver(name: str, where: str, item: SetupItem) -> Finding:
