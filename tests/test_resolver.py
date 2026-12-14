@@ -14,7 +14,7 @@ from test_determinism import busy
 
 import sendermap
 from sendermap import cli, map_domain
-from sendermap.dns import DohResolver, SystemResolver, parse_doh
+from sendermap.dns import Answer, DohResolver, Remembering, Status, SystemResolver, parse_doh
 from sendermap.render import html, markdown, resolver_words, text
 from sendermap.testing import Case, RecordingResolver, replay
 
@@ -138,3 +138,51 @@ def test_a_doh_server_failure_is_marked_as_the_domains() -> None:
 )
 def test_a_resolver_is_named_as_a_reader_says_it(name: str, words: str) -> None:
     assert resolver_words(name) == words
+
+
+class _Counting:
+    """Answers every question with one record, or fails, and counts the questions."""
+
+    name = "counting"
+
+    def __init__(self, status: Status = Status.OK) -> None:
+        self.status = status
+        self.asked: list[str] = []
+
+    async def query(self, name: str, rtype: str) -> Answer:
+        self.asked.append(name)
+        return Answer(name, rtype, self.status, ("x",) if self.status is Status.OK else ())
+
+
+async def test_remembering_asks_a_steady_zone_once_and_any_other_name_each_time() -> None:
+    inner = _Counting()
+    resolver = Remembering(inner, memory={})
+    for _ in range(2):
+        await resolver.query("AS15169.asn.cymru.com", "TXT")
+        await resolver.query("1.2.0.192.origin.asn.cymru.com.", "TXT")
+        await resolver.query("example.com", "TXT")
+    assert inner.asked.count("example.com") == 2
+    assert len(inner.asked) == 4
+    assert resolver.name == "counting"
+
+
+async def test_remembering_asks_again_after_a_failure_and_after_a_day() -> None:
+    now = [0.0]
+    failing = Remembering(_Counting(Status.FAILED), memory={}, clock=lambda: now[0])
+    await failing.query("as1.asn.cymru.com", "TXT")
+    await failing.query("as1.asn.cymru.com", "TXT")
+    assert len(failing._resolver.asked) == 2  # type: ignore[attr-defined]
+    inner = _Counting()
+    resolver = Remembering(inner, memory={}, clock=lambda: now[0])
+    await resolver.query("as1.asn.cymru.com", "TXT")
+    now[0] = 86401.0
+    await resolver.query("as1.asn.cymru.com", "TXT")
+    assert len(inner.asked) == 2
+
+
+async def test_remembering_drops_the_oldest_answer_past_its_size() -> None:
+    inner = _Counting()
+    resolver = Remembering(inner, memory={}, size=2)
+    for asn in ("as1", "as2", "as3", "as1"):
+        await resolver.query(f"{asn}.asn.cymru.com", "TXT")
+    assert inner.asked == [f"as{n}.asn.cymru.com" for n in (1, 2, 3, 1)]

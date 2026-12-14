@@ -25,7 +25,7 @@ from publicsuffixlist import PublicSuffixList
 from . import catalog as catalog_module
 from . import setup as setup_module
 from . import story as story_module
-from .dns import Lookups, Resolver, Status, SystemResolver
+from .dns import Lookups, Remembering, Resolver, Status, SystemResolver
 from .infer import backed_selectors, services
 from .model import (
     Claim,
@@ -102,7 +102,7 @@ async def map_domain(
             http = await stack.enter_async_context(httpx.AsyncClient(http2=False))
         ctx = Context(
             domain,
-            Lookups(resolver or SystemResolver()),
+            Lookups(resolver or Remembering(SystemResolver())),
             catalog_module.load(),
             checked_at,
             http if online else None,
@@ -151,23 +151,31 @@ async def map_domain(
         await say("Scanning DKIM keys and the networks in SPF")
         backed = backed_selectors(apex.claims, ctx.catalog)
         selectors = await _probe_order(ctx, rules, domain, tree.includes, backed)
-        deep = await asyncio.gather(
-            dkim.collect(ctx, domain, selectors, backed, apex.claims if stop_early else None),
-            networks.collect(ctx, domain, tree.ranges),
-        )
-
         picked, capped = _capped(discovered.sending)
         apex += capped
-        await say(f"Checking {len(picked)} sending subdomains")
-        under = await asyncio.gather(
-            *(
-                _subdomain(ctx, rules, name, discovered.delegations, stop_early=stop_early)
-                for name in picked
+
+        async def keys_then_subdomains() -> tuple[
+            Observed, list[tuple[Observed, spf_checks.Partial | None]]
+        ]:
+            keys = await dkim.collect(
+                ctx, domain, selectors, backed, apex.claims if stop_early else None
             )
+            await say(f"Checking {len(picked)} sending subdomains")
+            return keys, await asyncio.gather(
+                *(
+                    _subdomain(ctx, rules, name, discovered.delegations, stop_early=stop_early)
+                    for name in picked
+                )
+            )
+
+        # The network owners of the ranges in SPF are the slowest answers of a map, so they are
+        # asked beside the DKIM sweep and the subdomains, not before the subdomains start.
+        (keys, under), owned = await asyncio.gather(
+            keys_then_subdomains(), networks.collect(ctx, domain, tree.ranges)
         )
 
-        observed = sum((*deep, *(found for found, _ in under)), apex) + logged
-        partial = [p for p in (_partial(domain, tree, deep[1]), *(p for _, p in under)) if p]
+        observed = sum((keys, owned, *(found for found, _ in under)), apex) + logged
+        partial = [p for p in (_partial(domain, tree, owned), *(p for _, p in under)) if p]
         observed += await _evaluated(ctx, partial, observed, say)
         checked = observed.checked_by_name()
         absences = tuple(dict.fromkeys(observed.absences))

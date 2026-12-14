@@ -2,6 +2,7 @@
 
 import base64
 import hashlib
+import re
 
 import httpx
 import pytest
@@ -244,3 +245,74 @@ RSA_ENCRYPTION = der(0x30, der(0x06, bytes.fromhex("2a864886f70d010101")) + der(
 )
 def test_a_malformed_der_key_has_no_size(key: bytes) -> None:
     assert dkim.Key("s", "s._domainkey.example.com", record(key), ()).bits is None
+
+
+def dropping(names: int, answered: int = 0) -> tuple[Zone, list[str]]:
+    """A zone where _domainkey exists and every selector after the first `answered` gets no
+    answer, and the selector names."""
+    selectors = [f"s{n}" for n in range(names)]
+    timeouts = {(f"{s}._domainkey.example.com", "TXT") for s in selectors[answered:]}
+    return Zone(timeouts=timeouts).selectors_exist("example.com"), selectors
+
+
+async def test_a_zone_that_stops_answering_is_left_after_one_wave() -> None:
+    zone, selectors = dropping(100)
+    observed = await scan(zone, selectors)
+    sent = [n for n, _ in zone.asked if re.match(r"s\d+\._domainkey\.", n)]
+    assert len(sent) == dkim.WAVE
+    assert observed.checked[0].dkim_selectors == tuple(selectors[: dkim.WAVE])
+    assert [(g.count, g.happened.split(":")[0]) for g in observed.gaps] == [
+        (dkim.WAVE, "lookup failed"),
+        (100 - dkim.WAVE, "not asked"),
+    ]
+    assert observed.absences == ()
+
+
+async def test_a_name_left_unasked_reads_as_not_checked_not_absent() -> None:
+    zone, selectors = dropping(100)
+    observed = await scan(zone, selectors)
+    reads = {r.name: r for r in observed.reads}
+    assert reads["s99"].outcome.value == "lookup failed"
+    assert reads["s99"].reason == dkim.NOT_ASKED
+    assert reads["s0"].reason == "lookup failed"
+
+
+async def test_a_few_failed_lookups_do_not_stop_the_sweep() -> None:
+    selectors = [f"s{n}" for n in range(100)]
+    few = {(f"{s}._domainkey.example.com", "TXT") for s in selectors[: dkim.DROP_THRESHOLD - 1]}
+    zone = Zone(timeouts=few).selectors_exist("example.com")
+    zone.add("s99._domainkey.example.com", "TXT", KEY_2048)
+    observed = await scan(zone, selectors)
+    assert len(observed.checked[0].dkim_selectors) == 100
+    assert [g.happened for g in observed.gaps] == ["lookup failed"]
+    assert [u.value for u in observed.unknowns] == ["s99"]
+
+
+async def test_sweep_gives_the_answers_unread() -> None:
+    zone = Zone().add("s1._domainkey.example.com", "TXT", KEY_2048)
+    found = await dkim.sweep(context(zone).dns, "example.com", ["S1", "s2"])
+    assert not (found.wildcard or found.none_exist or found.dropped)
+    assert found.answers["s1"].records == (KEY_2048,)
+    assert found.answers["s2"].status.value == "no such name"
+
+
+async def test_sweep_asks_only_the_check_names_where_no_selector_exists() -> None:
+    selectors = [f"s{n}" for n in range(100)]
+    zone = Zone()
+    found = await dkim.sweep(context(zone).dns, "example.com", selectors, backed=["google"])
+    assert found.none_exist
+    assert list(found.answers) == [*selectors[: dkim.CHECK_PROBES], "google"]
+
+
+async def test_sweep_says_a_wildcard_and_asks_nothing() -> None:
+    zone = Zone().add("*._domainkey.example.com", "TXT", KEY_2048)
+    found = await dkim.sweep(context(zone).dns, "example.com", ["s1"])
+    assert found.wildcard and found.answers == {}
+
+
+async def test_sweep_lists_the_names_a_dropping_zone_left_unasked() -> None:
+    zone, selectors = dropping(100, answered=0)
+    found = await dkim.sweep(context(zone).dns, "example.com", selectors)
+    assert found.dropped
+    assert found.unasked == tuple(selectors[dkim.WAVE :])
+    assert list(found.answers) == selectors[: dkim.WAVE]

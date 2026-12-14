@@ -1,5 +1,6 @@
 """The whole map, end to end, on a fake domain."""
 
+import asyncio
 from dataclasses import replace
 from datetime import datetime
 
@@ -204,3 +205,35 @@ def test_a_public_suffix_is_refused_since_its_names_belong_to_different_owners(s
 @pytest.mark.parametrize("domain", ["example.co.uk", "city.kobe.jp", "github.io", "example.test"])
 def test_a_name_under_a_public_suffix_or_a_hosts_own_suffix_is_mapped(domain: str) -> None:
     assert clean_domain(domain) == domain
+
+
+class _SlowNetworks:
+    """A zone whose Team Cymru answers wait until a sending subdomain has been asked for a
+    DKIM key."""
+
+    name = "fake zone"
+
+    def __init__(self, zone: Zone) -> None:
+        self.zone, self.subdomain_reached = zone, asyncio.Event()
+
+    async def query(self, name: str, rtype: str):  # type: ignore[no-untyped-def]
+        if "._domainkey.mail." in name:
+            self.subdomain_reached.set()
+        if name.endswith("asn.cymru.com"):
+            await self.subdomain_reached.wait()
+        return await self.zone.query(name, rtype)
+
+
+async def test_the_subdomains_do_not_wait_for_the_network_owners(
+    offline: httpx.AsyncClient,
+) -> None:
+    zone = (
+        Zone()
+        .add("acme.test", "MX", "1 mx.acme.test")
+        .add("acme.test", "TXT", "v=spf1 ip4:203.0.113.0/24 -all")
+        .add("mail.acme.test", "TXT", "v=spf1 -all")
+        .selectors_exist("mail.acme.test")
+    )
+    making = map_domain("acme.test", checked_at=CHECKED, resolver=_SlowNetworks(zone), http=offline)
+    result = await asyncio.wait_for(making, timeout=5)
+    assert result.subdomains_checked == ("mail.acme.test",)

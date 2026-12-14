@@ -127,8 +127,12 @@ Phase 2, the domain itself
               generic and footprint names first; the rest only while a service SPF, MX or a
               CNAME names at the name has no key, less names of services that have one
               (skipped names go in Checked.dkim_skipped and a dkim_stopped gap)
-  dkim.collect  ||  networks.collect (SPF IP ranges: published vendor ranges, then ASN)
-Phase 3, each sending subdomain (first 30)
+  dkim.collect: selector names go out 32 at a time; once 5 lookups under one _domainkey have
+     failed, the zone is dropping questions and the names not yet sent are left unasked, with a gap
+  networks.collect (SPF IP ranges: published vendor ranges, then ASN) starts with it and runs
+     beside phase 3: Team Cymru's answers are the slowest of a map, so the subdomains do not wait
+     for them. A Team Cymru lookup that fails is asked once more.
+Phase 3, each sending subdomain (first 30), once the domain's own DKIM sweep is done
   spf + mx + its delegation -> backed -> dkim (27 names + backed, by dkim.plan)  ||  networks
 Phase 4, SPF evaluation, only at names the walk could not read in full
   spf_checks.collect: check_host for each vendor's sending address the walk did not credit
@@ -200,7 +204,7 @@ wording may show whether something answers on port 443 there.
 | Module | Owns |
 |---|---|
 | `model.py` | The result types above, and which Tier each Kind supports |
-| `dns.py` | The Resolver interface, the system and DNS-over-HTTPS resolvers, and `Lookups`: the per-map cache that asks each name and type once and counts the queries |
+| `dns.py` | The Resolver interface, the system and DNS-over-HTTPS resolvers, `Lookups`: the per-map cache that asks each name and type once and counts the queries, and `Remembering`: Team Cymru's answers kept for a day between the maps of one process |
 | `catalog.py` | Loading vendors.json into match tables, refusing any pattern without a proof; matching a host, token or selector to a service, and a name a person typed (`normalise`, `named`) |
 | `proofs.py` | The Proof type and the checks every proof must pass on loading |
 | `selectors.py` | DKIM selector rules with proofs: parsing and checking them, and ordering the probes |
@@ -214,7 +218,7 @@ wording may show whether something answers on port 443 there.
 | `sources/spf_eval.py` | `check_host()` from RFC 7208: the result one address gets from a domain's record, and what decided it |
 | `sources/mx.py`, `sources/mta_sts.py` | Where the domain receives mail |
 | `sources/web.py` | The homepage and subprocessor page, and the guard every page fetch goes through |
-| `sources/dkim.py` | DKIM probing, the wildcard check, reading keys and their flags, the key fingerprint, dangling, short and shared keys |
+| `sources/dkim.py` | DKIM probing in waves that stop when a zone drops questions, `sweep` (the same probe with the answers left unread, for a caller that reads the records itself), the wildcard check, reading keys and their flags, the key fingerprint, dangling, short and shared keys |
 | `sources/labels.py`, `tokens.py`, `reports.py`, `bimi.py` | Fixed-label CNAMEs, verification TXT, report addresses, the BIMI logo |
 | `sources/networks.py` | Naming SPF IP ranges by the ranges services publish, then by network owner |
 | `sources/ct.py` | Certificate transparency: the only reader of certificate logs. Reads them once per map through a provider list (Cert Spotter always, crt.sh with `--ct`), each with its own tries, timeout and one-day disk cache, into one set of names; with `--ct`, each logged name resolved and matched by the same catalog matchers as the DNS sources |
