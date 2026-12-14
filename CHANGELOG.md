@@ -11,6 +11,27 @@ fails before anything is published.
 
 ## Unreleased
 
+## 0.1.17 (2026-12-14)
+
+- A map no longer waits on Team Cymru before it checks the sending subdomains. The network
+  owners of the ranges in SPF are the slowest answers of a map: on 2026-12-14 a first question
+  to Team Cymru often took 2 to 5 seconds or got no answer, from two networks. They are now
+  asked beside the DKIM sweep and the subdomains. github.com took 10 to 14 seconds before and 3
+  to 6 after; the map is the same.
+- A Team Cymru lookup that fails is asked once more before the range reads "network lookup
+  failed". The resolver often holds the answer a moment after the first question gave up.
+- Team Cymru's answers are kept for a day between the maps of one process (`dns.Remembering`),
+  so the website and the MCP server ask who announces an address once. A map given its own
+  resolver keeps nothing unless that resolver is wrapped the same way.
+- The DKIM sweep stops when a domain's DNS servers stop answering. Some servers limit how fast
+  they answer no such name and drop the rest in silence, and every dropped question waits out
+  its timeout. Selector names now go out 32 at a time, and once 5 lookups under one
+  `_domainkey` have failed the names not yet sent are left unasked. They are recorded in a
+  `dkim` gap that says so and read as not checked in a setup, as a failed lookup does.
+- `sources.dkim.sweep` is the DKIM probe with the answers left unread: the wildcard check, the
+  `_domainkey` triage and the stop on a dropping zone, for a caller that reads the records
+  itself. dns-audit's own selector probe can be built on it.
+
 ## 0.1.16 (2026-12-14)
 
 - Marketo's name on a website is proven on datadoghq.com, whose subprocessor page names it.

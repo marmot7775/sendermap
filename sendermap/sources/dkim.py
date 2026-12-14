@@ -16,6 +16,14 @@ every service SPF, MX, a CNAME or other evidence names, the names any domain is 
 generic names go first. When every service the sending evidence names has a key after that, the
 rest is not asked; otherwise it is, less the names of services that already have a key. Names
 left unasked are recorded as skipped, with a gap, so the map never reads them as absent.
+
+Names go out a wave at a time (`Asker`). Some DNS servers limit how fast they answer no such
+name and drop the rest in silence, and each dropped question waits out its whole timeout. Once
+DROP_THRESHOLD questions under one _domainkey have failed, the names not yet sent are left
+unasked and recorded as a gap: nothing was learned about them, so they are never read as absent.
+
+`sweep` is the same probe for a caller that reads the records itself: the answers as they came,
+with the wildcard check, the _domainkey triage and the stop on a zone that drops questions.
 """
 
 from __future__ import annotations
@@ -29,7 +37,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from ..catalog import Catalog
-from ..dns import Answer, Status
+from ..dns import Answer, Lookups, Status
 from ..model import (
     Absence,
     Checked,
@@ -53,6 +61,12 @@ from . import CANARY, Context, negative
 # as a check on servers that answer no such name for a name with names below it (RFC 8020 s. 5).
 CHECK_PROBES = 8
 NO_SELECTORS = "no selectors exist"
+# Selector names sent at once. A wave ends before the next begins, so a zone that starts
+# dropping questions is noticed after one wave, not after the whole sweep.
+WAVE = 32
+# Failed lookups under one _domainkey after which the names not yet sent are left unasked.
+# suckless.org, 2026-09-28: 60 names in one burst got 19 answers and 41 timeouts.
+DROP_THRESHOLD = 5
 # The key types RFC 6376 (rsa) and RFC 8463 (ed25519) define.
 KEY_TYPES = frozenset({"rsa", "ed25519"})
 FLAG_WORDS = {"y": "testing", "s": "strict"}
@@ -243,6 +257,133 @@ def plan(
     )
 
 
+@dataclass(slots=True)
+class Asker:
+    """Asks selector names under one _domainkey, a wave at a time, until the zone stops
+    answering. A name left unasked gets a failed answer that was never sent and is listed in
+    `unasked`, so it reads as not checked."""
+
+    dns: Lookups
+    base: str
+    failed: int = 0
+    unasked: set[str] = field(default_factory=set)
+
+    @property
+    def dropping(self) -> bool:
+        return self.failed >= DROP_THRESHOLD
+
+    async def ask(self, names: list[str]) -> list[Answer]:
+        """One answer per name, in order."""
+        answers: list[Answer] = []
+        for start in range(0, len(names), WAVE):
+            wave = names[start : start + WAVE]
+            if self.dropping:
+                self.unasked.update(wave)
+                answers += [Answer(f"{s}.{self.base}", "TXT", Status.FAILED) for s in wave]
+                continue
+            got = await asyncio.gather(*(self.dns.txt(f"{s}.{self.base}") for s in wave))
+            self.failed += sum(not a.answered for a in got)
+            answers += got
+        return answers
+
+
+@dataclass(frozen=True, slots=True)
+class Triage:
+    """What is known before the sweep: the wildcard check, _domainkey itself, how the zone
+    denies names, and, where _domainkey does not exist, the `check` names asked anyway with
+    their answers. `found` is the first of those that exists against the zone's own denial."""
+
+    canary: Answer
+    node: Answer
+    asker: Asker
+    check: tuple[str, ...] = ()
+    answers: tuple[Answer, ...] = ()
+
+    @property
+    def denial(self) -> Denial:
+        return _denial(self.canary)
+
+    @property
+    def wildcard(self) -> bool:
+        """Every name answers with a key, so a key at a selector says nothing."""
+        return self.canary.ok and any("p" in tags(r) for r in self.canary.records)
+
+    @property
+    def denied(self) -> bool:
+        """The zone denies names classically and says _domainkey does not exist."""
+        return (
+            self.denial is Denial.CLASSIC
+            and self.node.status is Status.NXDOMAIN
+            and not self.node.chain
+        )
+
+    @property
+    def found(self) -> Answer | None:
+        return next((a for a in self.answers if _exists(a)), None)
+
+    @property
+    def none_exist(self) -> bool:
+        """No selector exists: _domainkey does not, and none of the names checked does."""
+        return self.denied and self.found is None
+
+
+async def triage(dns: Lookups, where: str, names: list[str], backed: Iterable[str]) -> Triage:
+    """Ask the wildcard check and _domainkey, and the check names when _domainkey is denied."""
+    base = f"_domainkey.{where}"
+    canary, node = await asyncio.gather(dns.txt(f"{CANARY}.{base}"), dns.txt(base))
+    asker = Asker(dns, base, failed=(not canary.answered) + (not node.answered))
+    first = Triage(canary, node, asker)
+    if first.wildcard or not first.denied:
+        return first
+    check = list(dict.fromkeys([*names[:CHECK_PROBES], *(s.lower() for s in backed)]))
+    return Triage(canary, node, asker, tuple(check), tuple(await asker.ask(check)))
+
+
+@dataclass(frozen=True, slots=True)
+class Sweep:
+    """One selector sweep's answers as they came. `answers` holds each name that was asked.
+    `wildcard`: every name answers with a key, and nothing was asked. `none_exist`: the zone
+    says _domainkey does not exist and the few names asked as a check agree, so the rest were
+    not asked and hold no key. `unasked`: names left when the zone stopped answering, about
+    which nothing is known."""
+
+    where: str
+    canary: Answer
+    node: Answer
+    answers: Mapping[str, Answer]
+    wildcard: bool = False
+    none_exist: bool = False
+    unasked: tuple[str, ...] = ()
+
+    @property
+    def dropped(self) -> bool:
+        """The zone stopped answering part way."""
+        return bool(self.unasked)
+
+
+async def sweep(
+    dns: Lookups, where: str, selectors: Iterable[str], backed: Iterable[str] = ()
+) -> Sweep:
+    """Ask `selectors` under `where` the way `collect` does and return the answers unread.
+    `backed` names are asked even where _domainkey is denied, as the check."""
+    names = list(dict.fromkeys(s.lower() for s in selectors))
+    first = await triage(dns, where, names, backed)
+    if first.wildcard:
+        return Sweep(where, first.canary, first.node, {}, wildcard=True)
+    asked, answers = list(first.check), list(first.answers)
+    if not first.none_exist:
+        asked, answers = names, await first.asker.ask(names)
+    unasked = first.asker.unasked
+    return Sweep(
+        where,
+        first.canary,
+        first.node,
+        {n: a for n, a in zip(asked, answers, strict=True) if n not in unasked},
+        none_exist=first.none_exist,
+        unasked=tuple(n for n in asked if n in unasked),
+    )
+
+
 def _keyed(observed: Observed, where: str) -> set[str]:
     """The services a usable key at `where` is credited to."""
     return {c.service for c in observed.claims if c.kind in KEYED_KINDS and c.where == where}
@@ -260,9 +401,10 @@ async def collect(
     the claims found before DKIM, the sweep runs by `plan` and may stop early; without it every
     name is asked."""
     base = f"_domainkey.{where}"
-    canary, node = await asyncio.gather(ctx.dns.txt(f"{CANARY}.{base}"), ctx.dns.txt(base))
-    denial = _denial(canary)
-    if canary.ok and any("p" in tags(r) for r in canary.records):
+    names = list(dict.fromkeys(s.lower() for s in selectors))
+    first = await triage(ctx.dns, where, names, backed)
+    canary, node, denial, asker = first.canary, first.node, first.denial, first.asker
+    if first.wildcard:
         wildcard = Finding(
             Severity.NOTE,
             f"Every name under {base} answers with a key",
@@ -280,43 +422,37 @@ async def collect(
         return Observed(
             findings=(wildcard,), checked=(Checked(where, denial=denial),), reads=(read,)
         )
-    names = list(dict.fromkeys(s.lower() for s in selectors))
-    classic = denial is Denial.CLASSIC
+
+    def scan(asked: list[str], answers: list[Answer]) -> Observed:
+        return _scan(ctx, where, asked, answers, backed=backed, canary=canary, asker=asker)
+
     contradicted = Observed()
-    if classic and node.status is Status.NXDOMAIN and not node.chain:
-        check = list(dict.fromkeys([*names[:CHECK_PROBES], *(s.lower() for s in backed)]))
-        answers = await _ask(ctx, base, check)
-        found = next((a for a in answers if _exists(a)), None)
-        if found is None:
-            happened = (
-                f"{NO_SELECTORS}: {base} does not exist, so the {len(names)}-name sweep was "
-                f"skipped; the {len(check)} names its MX, SPF and delegations point to were "
-                "asked as a check, and none exists (RFC 8020 section 5)"
-            )
-            denied = (negative(node, ctx.checked_at), negative(canary, ctx.checked_at))
-            absence = Absence(f"DKIM keys at {where}", happened, denied)
-            return _scan(
-                ctx, where, check, answers, backed=backed, canary=canary, denial=denial
-            ) + Observed(absences=(absence,))
-        contradicted = Observed(findings=(_denied_node(ctx, base, node, found),))
+    if first.none_exist:
+        check = list(first.check)
+        happened = (
+            f"{NO_SELECTORS}: {base} does not exist, so the {len(names)}-name sweep was "
+            f"skipped; the {len(check)} names its MX, SPF and delegations point to were "
+            "asked as a check, and none exists (RFC 8020 section 5)"
+        )
+        denied = (negative(node, ctx.checked_at), negative(canary, ctx.checked_at))
+        absence = Absence(f"DKIM keys at {where}", happened, denied)
+        return scan(check, list(first.answers)) + Observed(absences=(absence,))
+    if first.found is not None:
+        contradicted = Observed(findings=(_denied_node(ctx, base, node, first.found),))
     if evidence is None:
-        sweep, answers, stopped = names, await _ask(ctx, base, names), Observed()
+        sweep, answers, stopped = names, await asker.ask(names), Observed()
     else:
         order = plan(ctx.catalog, where, names, evidence, backed)
-        sweep, answers = list(order.first), await _ask(ctx, base, list(order.first))
-        first = _scan(ctx, where, sweep, answers, backed=backed, canary=canary, denial=denial)
-        then = list(order.then(_keyed(first, where)))
-        sweep, answers = _in_sweep_order(names, sweep + then, answers + await _ask(ctx, base, then))
+        sweep, answers = list(order.first), await asker.ask(list(order.first))
+        then = list(order.then(_keyed(scan(sweep, answers), where)))
+        sweep, answers = _in_sweep_order(names, sweep + then, answers + await asker.ask(then))
         skipped = tuple(n for n in names if n not in set(sweep))
         stopped = _stopped(where, len(names), skipped, every=bool(order.rest) and not then)
-    observed = (
-        _scan(ctx, where, sweep, answers, backed=backed, canary=canary, denial=denial)
-        + contradicted
-        + stopped
-    )
+    observed = scan(sweep, answers) + contradicted + stopped
     if (
-        classic
+        denial is Denial.CLASSIC
         and node.status is Status.NOANSWER
+        and not asker.unasked
         and all(a.status is Status.NXDOMAIN and not a.chain for a in answers)
     ):
         happened = f"selectors exist but none of the {len(sweep)} names asked is one"
@@ -387,10 +523,6 @@ def _exists(answer: Answer) -> bool:
     return answer.ok or answer.status is Status.NOANSWER or bool(answer.chain)
 
 
-async def _ask(ctx: Context, base: str, names: list[str]) -> list[Answer]:
-    return list(await asyncio.gather(*(ctx.dns.txt(f"{s}.{base}") for s in names)))
-
-
 def _scan(
     ctx: Context,
     where: str,
@@ -399,18 +531,21 @@ def _scan(
     *,
     backed: Mapping[str, Claim],
     canary: Answer,
-    denial: Denial,
+    asker: Asker,
 ) -> Observed:
-    """What the answers for `names` show, with a gap for each that failed."""
+    """What the answers for `names` show, with a gap for those that failed and one for those
+    left unasked when the zone stopped answering."""
     echo = frozenset(canary.records) if canary.ok else None
     observed = Observed()
     failed: list[str] = []
+    unasked = [n for n in names if n in asker.unasked]
     for selector, answer in zip(names, answers, strict=True):
         if answer.answered:
             observed += _read(ctx, where, selector, answer, backed=backed.get(selector), echo=echo)
-        else:
+        elif selector not in asker.unasked:
             failed.append(selector)
-        if read := _setup_read(ctx, where, selector, answer, echo):
+        why = NOT_ASKED if selector in asker.unasked else ""
+        if read := _setup_read(ctx, where, selector, answer, echo, why=why):
             observed += Observed(reads=(read,))
     gaps: list[Gap] = []
     if not canary.answered:
@@ -426,18 +561,37 @@ def _scan(
         base = f"_domainkey.{where}"
         asked = f"DKIM keys: TXT at {len(failed)} selectors under {base} ({', '.join(failed)})"
         gaps.append(Gap(asked, "lookup failed", GapKind.DKIM, len(failed)))
-    checked = Checked(where, tuple(names), denial=denial)
+    if unasked:
+        asked = f"DKIM keys: TXT at {len(unasked)} selectors under _domainkey.{where}"
+        happened = (
+            f"not asked: {asker.failed} lookups under _domainkey.{where} failed, so its DNS "
+            "servers had stopped answering and the rest of the sweep was left"
+        )
+        gaps.append(Gap(asked, happened, GapKind.DKIM, len(unasked)))
+    probed = tuple(n for n in names if n not in asker.unasked)
+    checked = Checked(where, probed, denial=_denial(canary))
     return observed + Observed(gaps=tuple(gaps), checked=(checked,))
 
 
+# Why a name the sweep never sent reads as not checked.
+NOT_ASKED = "not asked: the domain's DNS servers had stopped answering"
+
+
 def _setup_read(
-    ctx: Context, where: str, selector: str, answer: Answer, echo: frozenset[str] | None
+    ctx: Context,
+    where: str,
+    selector: str,
+    answer: Answer,
+    echo: frozenset[str] | None,
+    *,
+    why: str = "",
 ) -> Read | None:
     """One selector's answer as a setup reads it, when it holds no usable key: nothing there, a
     failed lookup, or a broken record (a dangling CNAME, no p= tag, or an empty p=). A usable key
     is read from its claim instead, and a wildcard's echo says nothing."""
     if not answer.answered:
-        return Read("dkim", where, Outcome.FAILED, name=selector, reason=answer.status.value)
+        reason = why or answer.status.value
+        return Read("dkim", where, Outcome.FAILED, name=selector, reason=reason)
     if answer.dangling:
         evidence = Evidence(answer.name, "CNAME", " -> ".join(answer.chain), ctx.checked_at)
         return Read("dkim", where, Outcome.BROKEN, (evidence,), name=selector)

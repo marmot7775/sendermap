@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import asyncio
 import json
+import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import ClassVar, Protocol
@@ -228,6 +230,51 @@ def _doh_text(rtype: str, data: str) -> str:
     return norm(data)
 
 
+# ---------------------------------------------------------------- answers kept between maps
+
+# Zones whose answers change slowly and come slowly: Team Cymru's IP to network mapping, whose
+# servers often take seconds over a first answer or give none.
+STEADY_ZONES = ("asn.cymru.com",)
+Memory = dict[tuple[str, str], tuple[float, Answer]]
+_MEMORY: Memory = {}
+
+
+class Remembering:
+    """A resolver in front of another that keeps the records of the steady zones for a day, so
+    a process that makes many maps (the website, the MCP server, an audit) asks who announces
+    an address once. Only an answer with records is kept: a failure or an empty answer is asked
+    again. Every instance shares one memory unless given its own."""
+
+    def __init__(
+        self,
+        resolver: Resolver,
+        *,
+        memory: Memory | None = None,
+        ttl: float = 86400.0,
+        size: int = 8192,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self._resolver = resolver
+        self.name = resolver.name
+        self._memory = _MEMORY if memory is None else memory
+        self._ttl, self._size, self._clock = ttl, size, clock
+
+    async def query(self, name: str, rtype: str) -> Answer:
+        key = (norm(name), rtype.upper())
+        if not key[0].endswith(STEADY_ZONES):
+            return await self._resolver.query(name, rtype)
+        kept = self._memory.get(key)
+        if kept is not None and self._clock() - kept[0] < self._ttl:
+            return kept[1]
+        answer = await self._resolver.query(name, rtype)
+        if answer.ok:
+            self._memory.pop(key, None)  # so the newest answer is the last to be dropped
+            self._memory[key] = (self._clock(), answer)
+            while len(self._memory) > self._size:
+                del self._memory[next(iter(self._memory))]
+        return answer
+
+
 # ---------------------------------------------------------------- the cache in front
 
 
@@ -257,3 +304,13 @@ class Lookups:
 
     async def txt(self, name: str) -> Answer:
         return await self.query(name, "TXT")
+
+    async def again(self, name: str, rtype: str) -> Answer:
+        """The answer to a question, asked once more when the answer kept for it is a failure.
+        For a zone whose servers are slow: the resolver often holds the answer a moment after
+        the first question gave up."""
+        key = (norm(name), rtype.upper())
+        kept = self._pending.get(key)
+        if kept is not None and kept.done() and not kept.result().answered:
+            del self._pending[key]
+        return await self.query(name, rtype)

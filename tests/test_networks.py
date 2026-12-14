@@ -5,10 +5,11 @@ import ipaddress
 import httpx
 from conftest import CHECKED, Zone, context
 
-from sendermap import map_domain
+from sendermap import catalog, map_domain
+from sendermap.dns import Answer, Lookups, Status
 from sendermap.model import Evidence, Kind, Unknown
 from sendermap.render import NetworkGroup, grouped_unknowns
-from sendermap.sources import networks
+from sendermap.sources import Context, networks
 
 EV = Evidence("example.com", "TXT", "ip4:...", CHECKED)
 
@@ -231,3 +232,33 @@ async def test_a_service_record_nested_too_deep_is_a_gap() -> None:
     _, gaps = await networks.published_ranges(context(zone))
     (gap,) = [g for g in gaps if g.asked.endswith("Amazon SES")]
     assert (gap.happened, gap.cap) == (networks.TOO_DEEP, networks.MAX_PUBLISHED_DEPTH)
+
+
+class _SlowFirst:
+    """A zone whose Team Cymru names fail the first time each is asked."""
+
+    name = "fake zone"
+
+    def __init__(self, zone: Zone) -> None:
+        self.zone, self.seen = zone, set[str]()
+
+    async def query(self, name: str, rtype: str) -> Answer:
+        if name.endswith("asn.cymru.com") and name not in self.seen:
+            self.seen.add(name)
+            return Answer(name, rtype, Status.FAILED)
+        return await self.zone.query(name, rtype)
+
+
+async def test_a_network_lookup_that_fails_is_asked_once_more() -> None:
+    zone = owner(Zone(), "198.2.128.1", "AS14782", "THEROCKETSCIENCEGROUP - MailChimp, US")
+    ctx = Context("example.com", Lookups(_SlowFirst(zone)), catalog.load(), CHECKED)
+    observed = await networks.collect(ctx, "example.com", [("198.2.128.0/24", EV)])
+    assert [c.service for c in observed.claims] == ["Mailchimp"]
+    assert observed.gaps == ()
+
+
+async def test_a_network_lookup_that_fails_twice_is_a_gap() -> None:
+    zone = Zone(failing={"1.128.2.198.origin.asn.cymru.com"})
+    observed = await networks.collect(context(zone), "example.com", [("198.2.128.0/24", EV)])
+    assert zone.asked.count(("1.128.2.198.origin.asn.cymru.com", "TXT")) == 2
+    assert [g.happened for g in observed.gaps] == ["lookup failed"]
