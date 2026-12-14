@@ -1149,6 +1149,15 @@ wheels = [
 ]
 
 [[package]]
+name = "publicsuffixlist"
+version = "1.1.2.20261213"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/c5/27/cc8b95c19147a8f3f478cf20d438ddfcbc3dc80348feecae6df30c1870e1/publicsuffixlist-1.1.2.20261213.tar.gz", hash = "sha256:128f7e77b6a3040b32db000973a59b0b62e45cc1560ed3a27dfe802652134526", size = 110799, upload-time = "2026-12-13T17:26:33.867Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/5e/20/031e75cd58fe991e415fa3483501dda5e176ea608c20a4e5e1ce05bf05eb/publicsuffixlist-1.1.2.20261213-py3-none-any.whl", hash = "sha256:b8e3a50c27a7e29e636816067fe56f29bbb2944c7020b9e82199c030a4ea373b", size = 113647, upload-time = "2026-12-13T17:26:32.652Z" },
+]
+
+[[package]]
 name = "py-key-value-aio"
 version = "0.4.6"
 source = { registry = "https://pypi.org/simple" }
@@ -1694,6 +1703,7 @@ dependencies = [
     { name = "dnspython" },
     { name = "httpx" },
     { name = "idna" },
+    { name = "publicsuffixlist" },
     { name = "rich" },
 ]
 
@@ -1733,6 +1743,7 @@ requires-dist = [
     { name = "idna", specifier = ">=3.7" },
     { name = "jsonschema", marker = "extra == 'mcp'", specifier = ">=4.23" },
     { name = "jsonschema", marker = "extra == 'web'", specifier = ">=4.23" },
+    { name = "publicsuffixlist", specifier = ">=1.0.2" },
     { name = "rich", specifier = ">=13.9" },
     { name = "uvicorn", marker = "extra == 'web'", specifier = ">=0.32" },
 ]

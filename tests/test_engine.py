@@ -194,6 +194,19 @@ async def test_every_piece_of_evidence_carries_the_runs_date(offline: httpx.Asyn
     assert evidence and {e.checked_at for e in evidence} == {result.run.checked_at}
 
 
+@pytest.mark.parametrize(
+    "suffix", ["co.uk", "gov.uk", "com.au", "https://co.uk/", "foo.ck", "kobe.jp"]
+)
+def test_a_public_suffix_is_refused_since_its_names_belong_to_different_owners(suffix: str) -> None:
+    with pytest.raises(ValueError, match=r"not a domain: .* is a public suffix"):
+        clean_domain(suffix)
+
+
+@pytest.mark.parametrize("domain", ["example.co.uk", "city.kobe.jp", "github.io", "example.test"])
+def test_a_name_under_a_public_suffix_or_a_hosts_own_suffix_is_mapped(domain: str) -> None:
+    assert clean_domain(domain) == domain
+
+
 class _SlowNetworks:
     """A zone whose Team Cymru answers wait until a sending subdomain has been asked for a
     DKIM key."""

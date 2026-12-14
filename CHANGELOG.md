@@ -11,6 +11,12 @@ fails before anything is published.
 
 ## Unreleased
 
+- A public suffix such as `co.uk` or `gov.uk` is refused as not a domain, as `com` already
+  was. The map searched it for subdomains and reported names such as mg.co.uk, which are
+  other owners' domains, as one domain's senders. Only the registries' own suffixes count:
+  a host's suffix such as `github.io` is still mapped. The list comes from the
+  publicsuffixlist package, a new dependency that needs no network.
+
 ## 0.1.17 (2026-12-14)
 
 - A map no longer waits on Team Cymru before it checks the sending subdomains. The network
