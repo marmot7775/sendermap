@@ -11,9 +11,11 @@ fails before anything is published.
 
 ## Unreleased
 
-- Marketo's name on a website is proven on datadoghq.com, whose subprocessor page names it. Its old proof,
-  appsflyer.com's homepage, no longer does, so the proof check failed on 2026-12-14. Nothing
-  changes in what the map reports.
+## 0.1.16 (2026-12-14)
+
+- Marketo's name on a website is proven on datadoghq.com, whose subprocessor page names it.
+  Its old proof, appsflyer.com's homepage, no longer does, so the proof check failed on
+  2026-12-14. Nothing changes in what the map reports.
 - A missing key at Google Workspace's default selector is no longer stated as "does not sign
   it" when other selectors exist at the name. Google lets an admin choose the selector name, so
   the map cannot tell another name from no key at all: the setup item reads not checked, and a
