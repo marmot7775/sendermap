@@ -200,3 +200,47 @@ async def test_the_stream_says_why_a_map_was_refused(dead_resolver_site: ModuleT
         site.state.built["busy.test"] = [time.monotonic()] * site.DOMAIN_BUILDS_PER_MINUTE
         busy = await client.get("/api/map/stream", params={"d": "busy.test"})
         assert "mapped too often" in busy.text
+
+
+# ---------------------------------------------------------------- 2026-12 sweep
+
+
+@pytest.mark.parametrize("version", ["v=dmarc1", "v=Dmarc1", "V=dmarc1"])
+async def test_the_dmarc_version_value_is_case_sensitive(version: str) -> None:
+    # RFC 9989 section 4.7: "The tag value is case sensitive, and the only possible value is
+    # DMARC1"; any other value and the whole record is ignored, so no report is sent.
+    zone = (
+        Zone()
+        .add("_dmarc.example.com", "TXT", f"{version}; p=none; rua=mailto:a@r.example.net")
+        .add(AUTHORIZED, "TXT", "v=DMARC1;")
+    )
+    assert await report_hosts(zone) == []
+    (finding,) = (await reports.collect(context(zone))).findings
+    assert finding.title == "_dmarc.example.com publishes a DMARC record receivers ignore"
+
+
+async def test_the_dmarc_version_tag_name_is_not_case_sensitive() -> None:
+    zone = (
+        Zone()
+        .add("_dmarc.example.com", "TXT", "V=DMARC1; p=none; rua=mailto:a@r.example.net")
+        .add(AUTHORIZED, "TXT", "v=DMARC1;")
+    )
+    assert await report_hosts(zone) == ["r.example.net"]
+
+
+async def test_a_lowercase_authorization_record_authorizes_nothing() -> None:
+    zone = (
+        Zone()
+        .add("_dmarc.example.com", "TXT", "v=DMARC1; p=none; rua=mailto:a@r.example.net")
+        .add(AUTHORIZED, "TXT", "v=dmarc1;")
+    )
+    assert await report_hosts(zone) == []
+
+
+@pytest.mark.parametrize("version", ["v=tlsrptv1", "V=TLSRPTv1", "v = TLSRPTv1"])
+async def test_the_tls_rpt_version_is_exact(version: str) -> None:
+    # RFC 8460 section 3: tlsrpt-version = %s"v=TLSRPTv1", case sensitive, no spaces.
+    zone = Zone().add("_smtp._tls.example.com", "TXT", f"{version}; rua=mailto:a@r.example.net")
+    assert await report_hosts(zone) == []
+    (finding,) = (await reports.collect(context(zone))).findings
+    assert finding.title == "_smtp._tls.example.com publishes a TLS-RPT record receivers ignore"
