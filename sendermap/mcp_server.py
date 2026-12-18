@@ -26,7 +26,7 @@ from mcp.types import TextContent, ToolAnnotations
 from pydantic import Field
 
 from . import __version__, catalog, schema
-from .engine import Progress, clean_domain, map_domain, unreadable
+from .engine import NotADomainError, Progress, clean_domain, map_domain, unreadable
 from .model import SenderMap
 from .reconcile import names, with_claimed
 from .render import claimed_parts
@@ -145,8 +145,9 @@ def create(build: Build = local) -> FastMCP:
     ) -> ToolResult:
         try:
             cleaned = clean_domain(domain)
-        except ValueError as e:
-            raise ToolError(f"{domain!r} does not look like a domain.") from e
+        except NotADomainError as e:
+            why = f": {e.why}" if e.why else ""
+            raise ToolError(f"{domain!r} does not look like a domain{why}.") from e
         steps = 0
 
         async def progress(step: str) -> None:

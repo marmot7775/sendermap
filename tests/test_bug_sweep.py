@@ -355,3 +355,38 @@ async def test_minus_all_in_an_include_is_not_flagged() -> None:
         .add("_spf.example.com", "TXT", "v=spf1 ip4:192.0.2.1 -all")
     )
     assert not [t for t in await titles(zone) if "authorizes every" in t]
+
+
+# ---------------------------------------------------------------- input
+
+
+@pytest.mark.parametrize(
+    "text", ["example.com?utm=1", "https://example.com?x=1", "example.com#top", "example.com/?a"]
+)
+def test_a_url_with_a_query_or_fragment_and_no_path_is_its_host(text: str) -> None:
+    # The --help says a URL works too; one with ? or # straight after the host was refused.
+    from sendermap.engine import clean_domain  # noqa: PLC0415
+
+    assert clean_domain(text) == "example.com"
+
+
+async def test_the_api_and_the_mcp_tool_say_why_a_public_suffix_is_refused() -> None:
+    # The command line says co.uk is a public suffix; the site and the MCP tool said only that
+    # it does not look like a domain.
+    pytest.importorskip("fastapi")
+    fastmcp = pytest.importorskip("fastmcp")
+    site = importlib.import_module("sendermap.web.app")
+    from sendermap import mcp_server  # noqa: PLC0415
+
+    transport = httpx.ASGITransport(app=site.app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://site.test") as client:
+        reply = await client.get("/api/map", params={"d": "co.uk"})
+    assert reply.status_code == 422
+    assert "public suffix" in reply.json()["detail"]
+
+    async def never(*_: Any) -> SenderMap:
+        raise AssertionError("no map is built for a public suffix")
+
+    async with fastmcp.Client(mcp_server.create(never)) as client:
+        with pytest.raises(fastmcp.exceptions.ToolError, match="public suffix"):
+            await client.call_tool("sendermap_map", {"domain": "co.uk"})
