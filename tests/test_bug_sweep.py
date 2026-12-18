@@ -289,3 +289,17 @@ async def test_a_report_host_in_the_same_registered_domain_still_may_share_it() 
     assert [f.title for f in observed.findings] == [
         "DMARC reports for mail.example.co.uk to r.example.co.uk may not be authorized"
     ]
+
+
+# ---------------------------------------------------------------- the catalog
+
+
+def test_omnivery_is_one_vendor_whichever_record_names_it() -> None:
+    # Omnivery and Mailkit are one service, and the catalog had it twice: a subprocessor page
+    # naming Omnivery and an SPF include of mailkit.eu gave two services for one.
+    from sendermap import catalog  # noqa: PLC0415
+
+    loaded = catalog.load()
+    assert loaded.subprocessor_names["Omnivery"] == loaded.spf("mailkit.eu") == "Omnivery/Mailkit"
+    assert "Omnivery" not in loaded.services
+    assert loaded.named("Omnivery") == loaded.named("Mailkit") == "Omnivery/Mailkit"

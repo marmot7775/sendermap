@@ -722,14 +722,19 @@
         }
       ]
     },
-    "Omnivery": {
+    "Omnivery/Mailkit": {
       "category": "Transactional",
+      "subprocessor_names": [
+        {
+          "value": "Omnivery/Mailkit"
+        }
+      ],
+      "checked": "2026-10-09, the vendor's own domains mailkit.eu: the homepage's text. None of the entries here was found. 2026-10-10, the 2,003 domains in data/hunt_domains.txt (tools/hunt_proofs.py): none of the entries left here was found there either. 2026-11-13, the 6,003 domains in data/hunt_domains.txt (tools/hunt_proofs.py): none of the entries left here was found there either. Omnivery block, merged here: 2026-10-09, the vendor's own domains omnivery.com: SPF at the apex and 70 labels, with every include and redirect below them; TXT at 184 DKIM selectors. None of the entries here was found. 2026-10-10, the 2,003 domains in data/hunt_domains.txt (tools/hunt_proofs.py): none of the entries left here was found there either. 2026-11-13, the 6,003 domains in data/hunt_domains.txt (tools/hunt_proofs.py): none of the entries left here was found there either.",
       "spf_includes": [
         {
           "value": "omnivery.com"
         }
       ],
-      "checked": "2026-10-09, the vendor's own domains omnivery.com: SPF at the apex and 70 labels, with every include and redirect below them; TXT at 184 DKIM selectors. None of the entries here was found. 2026-10-10, the 2,003 domains in data/hunt_domains.txt (tools/hunt_proofs.py): none of the entries left here was found there either. 2026-11-13, the 6,003 domains in data/hunt_domains.txt (tools/hunt_proofs.py): none of the entries left here was found there either.",
       "selectors": [
         {
           "shape": {
@@ -756,15 +761,6 @@
           }
         }
       ]
-    },
-    "Omnivery/Mailkit": {
-      "category": "Transactional",
-      "subprocessor_names": [
-        {
-          "value": "Omnivery/Mailkit"
-        }
-      ],
-      "checked": "2026-10-09, the vendor's own domains mailkit.eu: the homepage's text. None of the entries here was found. 2026-10-10, the 2,003 domains in data/hunt_domains.txt (tools/hunt_proofs.py): none of the entries left here was found there either. 2026-11-13, the 6,003 domains in data/hunt_domains.txt (tools/hunt_proofs.py): none of the entries left here was found there either."
     },
     "Outlook.com (consumer)": {
       "category": "Mailbox",

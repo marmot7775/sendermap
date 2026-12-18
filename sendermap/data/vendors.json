@@ -5297,19 +5297,6 @@
         }
       ]
     },
-    "Omnivery": {
-      "category": "Transactional",
-      "subprocessor_names": [
-        {
-          "value": "Omnivery",
-          "proof": {
-            "domain": "omnivery.com",
-            "record": "https://omnivery.com/",
-            "date": "2026-10-09"
-          }
-        }
-      ]
-    },
     "Omnivery/Mailkit": {
       "spf_includes": [
         {
@@ -5331,6 +5318,20 @@
             "date": "2026-10-11"
           }
         }
+      ],
+      "subprocessor_names": [
+        {
+          "value": "Omnivery",
+          "proof": {
+            "domain": "omnivery.com",
+            "record": "https://omnivery.com/",
+            "date": "2026-10-09"
+          }
+        }
+      ],
+      "aliases": [
+        "Omnivery",
+        "Mailkit"
       ]
     },
     "Optimizely Campaign": {
