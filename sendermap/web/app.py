@@ -40,7 +40,7 @@ from fastmcp.exceptions import ToolError
 from fastmcp.server.dependencies import get_http_request
 
 from .. import SCHEMA_FILE, __version__, catalog, mcp_server
-from ..engine import Progress, clean_domain, map_domain, unreadable
+from ..engine import NotADomainError, Progress, clean_domain, map_domain, unreadable
 from ..model import SenderMap
 from ..reconcile import split, with_claimed
 from ..render import html, markdown
@@ -241,8 +241,9 @@ async def _build(domain: str, progress: Progress) -> SenderMap:
 def _domain(text: str) -> str:
     try:
         return clean_domain(text)
-    except ValueError as e:
-        raise HTTPException(422, "That does not look like a domain.") from e
+    except NotADomainError as e:
+        why = f": {e.why}" if e.why else ""
+        raise HTTPException(422, f"That does not look like a domain{why}.") from e
 
 
 def _limit(request: Request) -> None:

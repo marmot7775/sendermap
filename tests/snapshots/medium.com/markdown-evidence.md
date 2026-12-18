@@ -59,7 +59,7 @@ Problems found in the setup, most serious first.
 
 4. **Google Workspace at mail.medium.com shows no key at its default selector** (warning)
 
-   At mail.medium.com, the default selector holds no key: no key at google._domainkey, a name that does not exist. Google Workspace lets an admin choose the selector name, so its key may sit under a name the map did not ask. If DKIM was never turned on for Google Workspace, the mail it sends as the domain is unsigned and passes DMARC on SPF alone. If it signs under another selector name, nothing is wrong: check the name in its admin console or in the DKIM-Signature of a message it sent.
+   At mail.medium.com, the default selector holds no key: no key at google._domainkey, a name that does not exist. Google Workspace lets an admin choose the selector name, so its key may sit under a name the map did not ask. If DKIM was never turned on for Google Workspace, the mail it sends as the domain is unsigned and can pass DMARC only through SPF. If it signs under another selector name, nothing is wrong: check the name in its admin console or in the DKIM-Signature of a message it sent.
 
    - `google._domainkey.mail.medium.com TXT no such name`
    - `_domainkey.mail.medium.com TXT no record of this type`

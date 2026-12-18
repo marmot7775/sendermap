@@ -9,7 +9,6 @@ each sending subdomain gets its own smaller scan, ranked by its own MX and SPF.
 from __future__ import annotations
 
 import asyncio
-import functools
 import re
 import time
 from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
@@ -20,11 +19,11 @@ from pathlib import Path
 
 import httpx
 import idna
-from publicsuffixlist import PublicSuffixList
 
 from . import catalog as catalog_module
 from . import setup as setup_module
 from . import story as story_module
+from . import suffixes
 from .dns import Lookups, Remembering, Resolver, Status, SystemResolver
 from .infer import backed_selectors, services
 from .model import (
@@ -461,11 +460,21 @@ def _a_label(label: str) -> str:
         return "xn--" + label.encode("punycode").decode("ascii")
 
 
+class NotADomainError(ValueError):
+    """Text that is not a domain to map. `why` says why in words any front end can show
+    after the input, or is "" when it is simply not a hostname."""
+
+    def __init__(self, message: str, why: str = "") -> None:
+        super().__init__(message)
+        self.why = why
+
+
 def clean_domain(text: str) -> str:
     """Accept a domain however it is pasted: a URL, an address, trailing dots, capitals. Refuse
     an IP address, a wildcard, and anything that is not a hostname."""
     value = text.strip().lower()
-    value = value.split("://", 1)[-1].split("/", 1)[0].split("@")[-1].split(":", 1)[0]
+    value = re.split(r"[/?#]", value.split("://", 1)[-1], maxsplit=1)[0]
+    value = value.split("@")[-1].split(":", 1)[0]
     value = value.strip(".").removeprefix("www.")
     try:
         ascii_name = to_ascii(value)
@@ -478,18 +487,9 @@ def clean_domain(text: str) -> str:
         or not all(_LABEL.match(label) for label in labels)
         or not _TLD.match(labels[-1])
     ):
-        raise ValueError(f"not a domain: {text!r}")
-    if _suffixes().is_public(ascii_name):
+        raise NotADomainError(f"not a domain: {text!r}")
+    if suffixes.is_public(ascii_name):
         # co.uk, gov.uk: the names under it are other owners' domains, not one owner's subdomains
-        raise ValueError(
-            f"not a domain: {text!r} is a public suffix, and the names under it belong to "
-            "different owners"
-        )
+        why = "is a public suffix, and the names under it belong to different owners"
+        raise NotADomainError(f"not a domain: {text!r} {why}", f"it {why}")
     return ascii_name
-
-
-@functools.cache
-def _suffixes() -> PublicSuffixList:
-    """The registries' own suffixes (the list's ICANN part). A host's suffix such as github.io
-    is one owner's domain to the DNS, so it is mapped."""
-    return PublicSuffixList(only_icann=True)

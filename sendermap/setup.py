@@ -409,7 +409,7 @@ def _default_selector(
     )
     detail = (
         f"At {where}, {item.detail}. If DKIM was never turned on for {name}, the mail it sends "
-        "as the domain is unsigned and passes DMARC on SPF alone. If it signs under another "
+        "as the domain is unsigned and can pass DMARC only through SPF. If it signs under another "
         "selector name, nothing is wrong: check the name in its admin console or in the "
         "DKIM-Signature of a message it sent."
     )
@@ -425,14 +425,14 @@ def _receiver(name: str, where: str, item: SetupItem) -> Finding:
             f"{name} receives the domain's mail and does not sign it",
             f"{name} is in the MX records at {where}, so it is the domain's mailbox or gateway, "
             f"and its DKIM setup is missing: {item.detail}. Mail it sends as the domain carries "
-            "no signature that aligns, so it passes DMARC on SPF alone.",
+            "no signature that aligns, so it can pass DMARC only through SPF.",
             item.evidence,
         )
     return Finding(
         Severity.RISK,
         f"{name} receives the domain's mail and is not in its SPF",
         f"{name} is in the MX records at {where}, and its SPF setup is missing: {item.detail}. "
-        "Mail it sends as the domain fails SPF, so it passes DMARC on DKIM alone.",
+        "Mail it sends as the domain fails SPF, so it can pass DMARC only through DKIM.",
         item.evidence,
     )
 
