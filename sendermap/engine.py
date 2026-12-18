@@ -485,4 +485,3 @@ def clean_domain(text: str) -> str:
             "different owners"
         )
     return ascii_name
-

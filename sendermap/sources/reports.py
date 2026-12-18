@@ -32,7 +32,7 @@ def versioned(answer: Answer, version: str) -> list[str]:
 
 
 def _version(record: str, version: str) -> str:
-    """"exact" when the record's first tag is v=`version` as the standard writes it, "near"
+    """The word "exact" when the record's first tag is v=`version` as the standard writes it, "near"
     when it is only by a case-blind, space-blind reading (a record receivers ignore), and ""
     when it is some other record."""
     first = record.split(";", 1)[0].rstrip(" \t")

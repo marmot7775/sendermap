@@ -263,9 +263,7 @@ async def test_report_hosts_that_share_only_a_public_suffix_are_separate_domains
     # example.co.uk and vendor.co.uk end in the same two labels, but co.uk is a public suffix,
     # so they are two organizational domains and the address needs authorizing (RFC 9990
     # section 4). Without it receivers send nothing, so it is not "may not be authorized".
-    zone = Zone().add(
-        "_dmarc.example.co.uk", "TXT", "v=DMARC1; p=none; rua=mailto:a@vendor.co.uk"
-    )
+    zone = Zone().add("_dmarc.example.co.uk", "TXT", "v=DMARC1; p=none; rua=mailto:a@vendor.co.uk")
     observed = await reports.collect(context(zone, "example.co.uk"))
     assert [f.title for f in observed.findings] == [
         "DMARC reports for example.co.uk to vendor.co.uk are not authorized"
