@@ -328,3 +328,30 @@ async def test_a_dmarc_wildcard_under_domainkey_is_not_a_wildcard_key() -> None:
     assert "Every name under _domainkey.example.com answers with a key" not in [
         f.title for f in observed.findings
     ]
+
+
+@pytest.mark.parametrize(
+    ("record", "below"),
+    [
+        ("v=spf1 include:_spf.example.com -all", "v=spf1 +all"),
+        ("v=spf1 redirect=_spf.example.com", "v=spf1 all"),
+        ("v=spf1 mx include:_spf.example.com ~all", "v=spf1 ip4:192.0.2.1 +all"),
+    ],
+)
+async def test_plus_all_in_the_domains_own_include_or_redirect_authorizes_every_server(
+    record: str, below: str
+) -> None:
+    # RFC 7208 sections 5.2 and 6.1: an include whose record passes every address matches
+    # every address, and a redirect takes the target's result, so +all one level down opens
+    # the domain as surely as +all in its own record.
+    zone = Zone().add("example.com", "TXT", record).add("_spf.example.com", "TXT", below)
+    assert "SPF at example.com authorizes every server" in await titles(zone)
+
+
+async def test_minus_all_in_an_include_is_not_flagged() -> None:
+    zone = (
+        Zone()
+        .add("example.com", "TXT", "v=spf1 include:_spf.example.com -all")
+        .add("_spf.example.com", "TXT", "v=spf1 ip4:192.0.2.1 -all")
+    )
+    assert not [t for t in await titles(zone) if "authorizes every" in t]
