@@ -4,6 +4,7 @@ import importlib
 import re
 import time
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -13,7 +14,7 @@ import pytest
 from conftest import Zone, context
 
 from sendermap import cli, map_domain
-from sendermap.model import SenderMap, Severity
+from sendermap.model import Observed, SenderMap, Severity
 from sendermap.sources import reports, spf
 
 OFFLINE = ["--no-web", "--no-subdomains"]
@@ -399,3 +400,19 @@ def test_llms_txt_says_how_the_stream_ends_and_what_each_error_status_means() ->
     assert "`failed`" in text
     for status in ("422", "429", "503"):
         assert status in text
+
+
+@pytest.mark.parametrize("version", ["v=stsv1", "V=STSv1", "v=STSv10"])
+async def test_an_mta_sts_record_is_v_stsv1_exactly(version: str) -> None:
+    # RFC 8461 section 3.1: sts-version = %s"v=STSv1", case sensitive. A sender that finds no
+    # such record fetches no policy, so neither does the map, and nothing is credited from it.
+    from sendermap.sources import mta_sts  # noqa: PLC0415
+
+    def refuse(request: httpx.Request) -> httpx.Response:
+        raise AssertionError(f"fetched {request.url}")
+
+    zone = (
+        Zone().add("_mta-sts.example.com", "TXT", f"{version}; id=1").public("mta-sts.example.com")
+    )
+    async with httpx.AsyncClient(transport=httpx.MockTransport(refuse)) as http:
+        assert await mta_sts.collect(replace(context(zone), http=http)) == Observed()
