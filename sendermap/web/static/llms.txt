@@ -9,7 +9,8 @@ Each sending service has a tier: In use (its MX at the domain), Configured (a re
 - [Map as JSON](/api/map?d=example.com): `GET /api/map?d=DOMAIN`, optionally `&claimed=Name, Name` to hold the services an owner says they use against the map.
 - [Map as Markdown](/api/map.md?d=example.com): `GET /api/map.md?d=DOMAIN`.
 - [Map as HTML](/api/map.html?d=example.com): `GET /api/map.html?d=DOMAIN`, the fragment the web page shows.
-- [Map as a stream](/api/map/stream?d=example.com): server-sent events, `progress` while the map builds, then one `map` event carrying `map` (the JSON) and `html` (the fragment).
+- [Map as a stream](/api/map/stream?d=example.com): server-sent events, `progress` while the map builds, then one `map` event carrying `map` (the JSON) and `html` (the fragment), or instead one `failed` event carrying `error`, the reason in words.
+- Errors: each answers JSON with `detail`, the reason in words. 422: the input is not a domain to map. 429: too many maps from one visitor, or of one domain, in a minute. 503: the domain's own records could not be read, so there is no map.
 
 ## Schema
 

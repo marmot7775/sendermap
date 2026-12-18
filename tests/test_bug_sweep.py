@@ -390,3 +390,12 @@ async def test_the_api_and_the_mcp_tool_say_why_a_public_suffix_is_refused() -> 
     async with fastmcp.Client(mcp_server.create(never)) as client:
         with pytest.raises(fastmcp.exceptions.ToolError, match="public suffix"):
             await client.call_tool("sendermap_map", {"domain": "co.uk"})
+
+
+def test_llms_txt_says_how_the_stream_ends_and_what_each_error_status_means() -> None:
+    # The stream can end with a failed event instead of a map, and the API answers 422, 429
+    # and 503; llms.txt said only that the stream ends with one map event.
+    text = (Path(__file__).parent.parent / "sendermap/web/static/llms.txt").read_text()
+    assert "`failed`" in text
+    for status in ("422", "429", "503"):
+        assert status in text
