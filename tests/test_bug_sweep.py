@@ -303,3 +303,30 @@ def test_omnivery_is_one_vendor_whichever_record_names_it() -> None:
     assert loaded.subprocessor_names["Omnivery"] == loaded.spf("mailkit.eu") == "Omnivery/Mailkit"
     assert "Omnivery" not in loaded.services
     assert loaded.named("Omnivery") == loaded.named("Mailkit") == "Omnivery/Mailkit"
+
+
+# ---------------------------------------------------------------- DKIM
+
+
+@pytest.mark.parametrize("value", ["v=DMARC1; p=none", "v=DKIM2; k=rsa; p=MIIBIjANBg"])
+async def test_a_record_whose_version_is_not_dkim1_is_not_a_key(value: str) -> None:
+    # RFC 6376 section 3.6.1: a key record that begins with v= of any value but DKIM1 is
+    # discarded. A DMARC record at a selector has a p= tag, and was credited as a key.
+    from sendermap.sources import dkim  # noqa: PLC0415
+
+    zone = Zone().add("mandrill._domainkey.example.com", "TXT", value)
+    observed = await dkim.collect(context(zone), "example.com", ["mandrill"], {})
+    assert observed.claims == () and observed.unknowns == () and observed.keys == ()
+    assert [f.title for f in observed.findings] == [
+        "The mandrill DKIM record at example.com is not a DKIM1 record"
+    ]
+
+
+async def test_a_dmarc_wildcard_under_domainkey_is_not_a_wildcard_key() -> None:
+    from sendermap.sources import dkim  # noqa: PLC0415
+
+    zone = Zone().add("*._domainkey.example.com", "TXT", "v=DMARC1; p=reject")
+    observed = await dkim.collect(context(zone), "example.com", ["mandrill"], {})
+    assert "Every name under _domainkey.example.com answers with a key" not in [
+        f.title for f in observed.findings
+    ]

@@ -194,6 +194,17 @@ def tags(record: str) -> dict[str, str]:
     return {k.strip().lower(): v.strip() for k, sep, v in pairs if sep}
 
 
+def is_key(record: str) -> bool:
+    """Whether a TXT record is a DKIM key record: it has a p= tag, and when it begins with v=,
+    the value is DKIM1. A record that begins with any other v= is discarded (RFC 6376, section
+    3.6.1), so a DMARC record, with its own p=, is not a key."""
+    first = record.split(";", 1)[0]
+    key, sep, value = first.partition("=")
+    if sep and key.strip() == "v" and value.strip() != "DKIM1":
+        return False
+    return "p" in tags(record)
+
+
 def _listed(value: str) -> frozenset[str]:
     """A colon-separated tag value as a set of lowercase entries."""
     return frozenset(v.strip().lower() for v in value.split(":") if v.strip())
@@ -306,7 +317,7 @@ class Triage:
     @property
     def wildcard(self) -> bool:
         """Every name answers with a key, so a key at a selector says nothing."""
-        return self.canary.ok and any("p" in tags(r) for r in self.canary.records)
+        return self.canary.ok and any(is_key(r) for r in self.canary.records)
 
     @property
     def denied(self) -> bool:
@@ -491,7 +502,7 @@ def _denied_node(ctx: Context, base: str, node: Answer, found: Answer) -> Findin
     """The zone says `base` does not exist while a name below it does: an empty non-terminal
     answered NXDOMAIN, against RFC 8020. Every selector is still asked, so nothing is unchecked,
     but a resolver that trusts the answer stops there."""
-    what = "a key" if any("p" in tags(r) for r in found.records) else "a record"
+    what = "a key" if any(is_key(r) for r in found.records) else "a record"
     return Finding(
         Severity.NOTE,
         f"DNS says {base} does not exist, but {what} sits under it",
@@ -599,7 +610,7 @@ def _setup_read(
         return Read("dkim", where, Outcome.NONE, (negative(answer, ctx.checked_at),), selector)
     if frozenset(answer.records) == echo:
         return None
-    record = next((r for r in answer.records if "p" in tags(r)), None)
+    record = next((r for r in answer.records if is_key(r)), None)
     if record is not None and tags(record)["p"]:
         return None
     if record is None:
@@ -625,7 +636,7 @@ def _read(
         return Observed(tuple(claims), findings=(finding,))
     if not answer.records or frozenset(answer.records) == echo:
         return Observed()  # nothing here, or a wildcard's answer that is not a key
-    record = next((r for r in answer.records if "p" in tags(r)), None)
+    record = next((r for r in answer.records if is_key(r)), None)
     if record is None:
         return Observed(findings=(_malformed(ctx, where, selector, answer),))
     key = Key(selector, answer.name, record, answer.chain)
@@ -743,6 +754,15 @@ def _joined(items: list[str]) -> str:
 
 def _malformed(ctx: Context, where: str, selector: str, answer: Answer) -> Finding:
     evidence = _evidence(ctx, answer)
+    if version := next((tags(r)["v"] for r in answer.records if "p" in tags(r)), None):
+        return Finding(
+            Severity.WARNING,
+            f"The {selector} DKIM record at {where} is not a DKIM1 record",
+            f"It begins with v={version}, and verifiers discard a key record whose v= is "
+            "anything but DKIM1 (RFC 6376 section 3.6.1), so it is not a key and mail signed "
+            "with this selector fails DKIM.",
+            evidence,
+        )
     return Finding(
         Severity.WARNING,
         f"The {selector} DKIM record at {where} has no p= tag",
