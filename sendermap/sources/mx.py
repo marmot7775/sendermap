@@ -29,6 +29,8 @@ from . import Context, negative, networks
 
 # The title of the finding a null MX at the domain raises (RFC 7505).
 NULL_MX = "The domain accepts no mail"
+# The title of the finding a null MX published beside other MX records raises.
+NULL_MX_BESIDE = "The domain publishes a null MX beside other MX records"
 # The title of the finding a domain that does not exist in DNS raises.
 NO_DOMAIN = "The domain does not exist in DNS"
 
@@ -52,14 +54,7 @@ async def collect(ctx: Context, where: str) -> Observed:
         evidence = Evidence(where, "MX", record, ctx.checked_at)
         if not host:  # RFC 7505 null MX
             if where == ctx.domain:
-                findings.append(
-                    Finding(
-                        Severity.NOTE,
-                        NULL_MX,
-                        "It publishes a null MX record, which tells senders it receives no email.",
-                        (evidence,),
-                    )
-                )
+                findings.append(_null_mx(len(answer.records), evidence))
             continue
         if service := ctx.catalog.mx(host):
             claims.append(Claim(service, kind_at(ctx, service, where), where, evidence))
@@ -111,6 +106,23 @@ def _sending_address(ctx: Context, claim: Claim, host: str) -> Finding:
         "sends mail from its addresses; a name like this is usually set up for sending (reverse "
         "DNS), not to receive. Check that mail to the domain is delivered.",
         (claim.evidence, *claim.supporting),
+    )
+
+
+def _null_mx(records: int, evidence: Evidence) -> Finding:
+    """A null MX: the domain takes no mail when it is the only MX record, and a contradiction
+    when it is not (RFC 7505 section 3)."""
+    if records == 1:
+        detail = "It publishes a null MX record, which tells senders it receives no email."
+        return Finding(Severity.NOTE, NULL_MX, detail, (evidence,))
+    return Finding(
+        Severity.WARNING,
+        NULL_MX_BESIDE,
+        "A null MX says the domain receives no email, and RFC 7505 (section 3) says a domain "
+        "that publishes one publishes no other MX record. This domain publishes both, so "
+        "senders may treat it either way. Remove the null MX if the domain takes mail, or the "
+        "other MX records if it does not.",
+        (evidence,),
     )
 
 

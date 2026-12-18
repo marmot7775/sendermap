@@ -244,3 +244,16 @@ async def test_the_tls_rpt_version_is_exact(version: str) -> None:
     assert await report_hosts(zone) == []
     (finding,) = (await reports.collect(context(zone))).findings
     assert finding.title == "_smtp._tls.example.com publishes a TLS-RPT record receivers ignore"
+
+
+async def test_a_null_mx_beside_other_mx_records_is_not_no_mail() -> None:
+    # RFC 7505 section 3: a domain with a null MX publishes no other MX. With others beside it,
+    # the domain does take mail, so "accepts no mail" contradicts the receiving service it shows.
+    from sendermap.sources import mx  # noqa: PLC0415
+
+    zone = Zone().add("example.com", "MX", "0 .", "10 aspmx.l.google.com")
+    observed = await mx.collect(context(zone), "example.com")
+    titles = [f.title for f in observed.findings]
+    assert mx.NULL_MX not in titles
+    assert titles == ["The domain publishes a null MX beside other MX records"]
+    assert [c.service for c in observed.claims] == ["Google Workspace"]
