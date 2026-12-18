@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass
 
+from .. import suffixes
 from ..dns import Answer
 from ..model import Claim, Evidence, Finding, Gap, GapKind, Kind, Observed, Severity, Unknown
 from . import Context, negative
@@ -92,9 +93,11 @@ async def collect(ctx: Context) -> Observed:
 
 
 def _own(host: str, domain: str) -> bool:
-    """The domain itself, a name under it, or a name above it: one organizational domain, so
-    no authorization is needed and nothing outside the domain is credited."""
-    return host == domain or host.endswith("." + domain) or domain.endswith("." + host)
+    """The domain itself, a name under it, or a name above it that is not a public suffix: one
+    organizational domain, so no authorization is needed and nothing outside the domain is
+    credited."""
+    above = domain.endswith("." + host) and not suffixes.is_public(host)
+    return host == domain or host.endswith("." + domain) or above
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,9 +164,11 @@ def _redirected(granted: list[str], tag: str, host: str) -> bool:
 
 
 def _may_share_parent(host: str, domain: str) -> bool:
-    """Whether the two names end in the same two labels, so they may be one organizational
-    domain (two names under example.com, or under co.uk), which this map does not work out."""
-    return host.split(".")[-2:] == domain.split(".")[-2:]
+    """Whether the two names sit in one registered domain (two names under example.co.uk), so
+    they may be one organizational domain, which this map does not work out. Two names that
+    share only a public suffix, such as co.uk, are two owners' domains."""
+    shared = suffixes.registered(host)
+    return shared is not None and shared == suffixes.registered(domain)
 
 
 def _credit(

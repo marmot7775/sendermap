@@ -210,6 +210,7 @@ wording may show whether something answers on port 443 there.
 | `selectors.py` | DKIM selector rules with proofs: parsing and checking them, and ordering the probes |
 | `infer.py` | Turning claims into ranked services; the map of backed selectors |
 | `story.py` | The story: at most five sentences from the map, each counted where it is written |
+| `suffixes.py` | The public suffix list: whether a name is a public suffix, and the registered domain a name sits in |
 | `reconcile.py` | The claimed list against the map: the four parts, splitting a comma separated list |
 | `setup.py` | Setups: each item's state from what the map already asked, `complete`, the findings a setup raises, and the setup line every view shows |
 | `engine.py` | `map_domain`: input cleaning, the phase order, subdomain scans, limits, the gateway note |

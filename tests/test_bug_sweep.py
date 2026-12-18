@@ -257,3 +257,35 @@ async def test_a_null_mx_beside_other_mx_records_is_not_no_mail() -> None:
     assert mx.NULL_MX not in titles
     assert titles == ["The domain publishes a null MX beside other MX records"]
     assert [c.service for c in observed.claims] == ["Google Workspace"]
+
+
+async def test_report_hosts_that_share_only_a_public_suffix_are_separate_domains() -> None:
+    # example.co.uk and vendor.co.uk end in the same two labels, but co.uk is a public suffix,
+    # so they are two organizational domains and the address needs authorizing (RFC 9990
+    # section 4). Without it receivers send nothing, so it is not "may not be authorized".
+    zone = Zone().add(
+        "_dmarc.example.co.uk", "TXT", "v=DMARC1; p=none; rua=mailto:a@vendor.co.uk"
+    )
+    observed = await reports.collect(context(zone, "example.co.uk"))
+    assert [f.title for f in observed.findings] == [
+        "DMARC reports for example.co.uk to vendor.co.uk are not authorized"
+    ]
+    assert observed.unknowns == () and observed.claims == ()
+
+
+async def test_a_report_address_at_a_public_suffix_is_not_the_domains_own() -> None:
+    zone = Zone().add("_dmarc.example.co.uk", "TXT", "v=DMARC1; p=none; rua=mailto:a@co.uk")
+    observed = await reports.collect(context(zone, "example.co.uk"))
+    assert [f.title for f in observed.findings] == [
+        "DMARC reports for example.co.uk to co.uk are not authorized"
+    ]
+
+
+async def test_a_report_host_in_the_same_registered_domain_still_may_share_it() -> None:
+    zone = Zone().add(
+        "_dmarc.mail.example.co.uk", "TXT", "v=DMARC1; p=none; rua=mailto:a@r.example.co.uk"
+    )
+    observed = await reports.collect(context(zone, "mail.example.co.uk"))
+    assert [f.title for f in observed.findings] == [
+        "DMARC reports for mail.example.co.uk to r.example.co.uk may not be authorized"
+    ]

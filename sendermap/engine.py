@@ -9,7 +9,6 @@ each sending subdomain gets its own smaller scan, ranked by its own MX and SPF.
 from __future__ import annotations
 
 import asyncio
-import functools
 import re
 import time
 from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
@@ -20,11 +19,11 @@ from pathlib import Path
 
 import httpx
 import idna
-from publicsuffixlist import PublicSuffixList
 
 from . import catalog as catalog_module
 from . import setup as setup_module
 from . import story as story_module
+from . import suffixes
 from .dns import Lookups, Remembering, Resolver, Status, SystemResolver
 from .infer import backed_selectors, services
 from .model import (
@@ -479,7 +478,7 @@ def clean_domain(text: str) -> str:
         or not _TLD.match(labels[-1])
     ):
         raise ValueError(f"not a domain: {text!r}")
-    if _suffixes().is_public(ascii_name):
+    if suffixes.is_public(ascii_name):
         # co.uk, gov.uk: the names under it are other owners' domains, not one owner's subdomains
         raise ValueError(
             f"not a domain: {text!r} is a public suffix, and the names under it belong to "
@@ -487,9 +486,3 @@ def clean_domain(text: str) -> str:
         )
     return ascii_name
 
-
-@functools.cache
-def _suffixes() -> PublicSuffixList:
-    """The registries' own suffixes (the list's ICANN part). A host's suffix such as github.io
-    is one owner's domain to the DNS, so it is mapped."""
-    return PublicSuffixList(only_icann=True)
