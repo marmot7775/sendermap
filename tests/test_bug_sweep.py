@@ -416,3 +416,21 @@ async def test_an_mta_sts_record_is_v_stsv1_exactly(version: str) -> None:
     )
     async with httpx.AsyncClient(transport=httpx.MockTransport(refuse)) as http:
         assert await mta_sts.collect(replace(context(zone), http=http)) == Observed()
+
+
+# ---------------------------------------------------------------- wording
+
+
+@pytest.mark.parametrize("record", ["dkim", "spf"])
+def test_a_missing_record_does_not_promise_that_dmarc_passes(record: str) -> None:
+    # "Mail it sends fails SPF, so it passes DMARC on DKIM alone" read as a pass, though with
+    # no aligned DKIM signature either, DMARC fails. One path is left, not a pass.
+    from sendermap import setup  # noqa: PLC0415
+    from sendermap.model import Need, SetupItem, State  # noqa: PLC0415
+
+    item = SetupItem(record, Need.REQUIRED, State.MISSING, detail="nothing there")
+    finding = setup._receiver("Google Workspace", "example.com", item)
+    assert "passes DMARC" not in finding.detail
+    assert "can pass DMARC only through" in finding.detail
+    default = setup._default_selector("X", "example.com", item, in_mx=False, likely=False)
+    assert "passes DMARC" not in default.detail
