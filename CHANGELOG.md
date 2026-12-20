@@ -9,7 +9,7 @@ The publish workflow builds from the tag, takes that section as the release note
 PyPI, makes the GitHub release and lists the version in the MCP registry; a tag with no section
 fails before anything is published.
 
-## Unreleased
+## 0.1.19
 
 - DMARC report addresses for a name with no DMARC record of its own come from the record the DNS
   tree walk finds (RFC 9989 section 4.10): the organizational domain's, or the public suffix
@@ -35,6 +35,30 @@ fails before anything is published.
 - The site takes a pasted URL up to 2048 characters and judges the host as the command line does,
   and every refusal's `detail` is a sentence.
 - Over MCP, a claimed item with commas is split into names, as on the command line and the API.
+- DMARC: a record whose `v=` is not exactly `DMARC1`, such as `v=dmarc1`, is not read as a record
+  (RFC 9989 section 4.7), and a finding says receivers ignore it. TLS-RPT `v=TLSRPTv1` and
+  MTA-STS `v=STSv1` are read exactly (RFC 8460 section 3, RFC 8461 section 3.1), so `v=stsv1`
+  no longer triggers a policy fetch.
+- A null MX beside other MX records raises a warning instead of "The domain accepts no mail"
+  next to the service that receives it (RFC 7505 section 3).
+- DMARC report authorization: hosts that share only a public suffix (example.co.uk and
+  vendor.co.uk) are two owners' domains, so the destination is not authorized and not credited.
+  The public suffix list moves to `sendermap/suffixes.py`, shared with the engine.
+- DKIM: a record whose `v=` is not DKIM1 is discarded (RFC 6376 section 3.6.1), so a DMARC record
+  at a selector no longer credits a service or reads as a wildcard key.
+- SPF: `+all` or a bare `all` in the domain's own include or redirect target is flagged as
+  authorizing every server (RFC 7208 sections 5.2 and 6.1).
+- Omnivery and Omnivery/Mailkit are one vendor, with Omnivery and Mailkit as aliases.
+- A pasted URL with `?` or `#` straight after the host maps its host. The API and the MCP tool say
+  a public suffix is a public suffix, as the command line does. The site accepts a pasted URL up
+  to 2048 characters and every 422 explains itself in a sentence.
+- The MCP tool splits claimed names on commas, as the command line and the API do.
+- Claimed lines use the view's status words; the JSON keeps the tier names.
+- Gaps name what was skipped ("read only when the certificate log is asked for") instead of
+  command line flags.
+- A missing DKIM or SPF record "can pass DMARC only through" the other one.
+- llms.txt and the README say the stream can end with a `failed` event, and what 422, 429 and 503
+  mean.
 
 ## 0.1.18 (2026-12-14)
 
