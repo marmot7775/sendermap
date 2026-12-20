@@ -112,7 +112,18 @@ sendermap example.com --no-web --no-subdomains            # skip the website and
 sendermap example.com --stop-early-dkim                   # faster DKIM probe that stops early
 sendermap example.com --doh                               # look up DNS over HTTPS through Cloudflare
 sendermap example.com --json --output map.json            # write the map to a file
+sendermap example.com --since map.json                    # what changed since that map
 ```
+
+`--since` compares today's map with one saved earlier with `--json` and adds a section, Since
+the earlier map: services added, gone or with a new status, found at a new name or no longer
+found there, and risks and warnings new or cleared. Something the earlier map found through a
+source this run did not check, such as the website with `--no-web`, the subdomains with
+`--no-subdomains`, the certificate logs without `--ct`, a DKIM selector the early stop skipped or
+a lookup that failed, is listed as not checked this time, never as gone. The other way round, it
+is new to the map, with the source the earlier run did not check. When nothing changed, one line
+says so. A file that is missing, not JSON, not a map or a map of another domain is refused with
+exit code 2 before any lookup.
 
 For scripts and agents: the exit code is 0 when the map was built, 2 for bad input and 3 when
 the domain's own records could not be read (no map). Progress goes to stderr, and only to a
@@ -186,6 +197,10 @@ described by [`sendermap/data/schema/sendermap-1.json`](sendermap/data/schema/se
 `sendermap/1` grows by addition only: new fields and new values (a new kind of evidence, a new
 gap kind) may appear, and nothing is removed, renamed or changed in meaning. Ignore fields you do
 not know and tolerate values you do not know. A breaking change would be `sendermap/2`.
+With `--since`, the command line adds a top-level `changes` block: `since`, `changed`, the
+services `added`, `new_to_map`, `gone`, `not_checked`, `tier_changed` and `names`, and the
+findings `new`, `new_to_map`, `cleared` and `not_checked`, each item with the sources the other
+run did not check. Without it the block is left out.
 
 ## The vendor data
 

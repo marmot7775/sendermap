@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from ..compare import Changes
+from . import changes as changed
 from .view import SECTIONS, FindingView, SenderMap, ServiceView, UnknownView, View, view
 
 
@@ -28,6 +30,12 @@ def show(shown: View) -> str:
             intro = [line for said in shown.intro(key) for line in (said, "")]
             lines += ["", f"## {name}", "", *intro, *body]
     return "\n".join(lines) + "\n"
+
+
+def changes(found: Changes) -> str:
+    """What changed since an earlier map, as a section to follow the map's Markdown."""
+    items = [f"- {line}" for line in changed.lines(found)]
+    return "\n".join(["", f"## {changed.NAME}", "", changed.intro(found), "", *items]) + "\n"
 
 
 def _code(text: str) -> str:

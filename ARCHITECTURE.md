@@ -212,6 +212,7 @@ wording may show whether something answers on port 443 there.
 | `story.py` | The story: at most five sentences from the map, each counted where it is written |
 | `suffixes.py` | The public suffix list: whether a name is a public suffix, and the registered domain a name sits in |
 | `reconcile.py` | The claimed list against the map: the four parts, splitting a comma separated list |
+| `compare.py` | `--since`: two maps' JSON compared, an earlier one and today's, into services added, gone, new to the map or not checked this time, tier and name changes, and risks and warnings new, cleared or not checked; the earlier file checked as a sendermap/1 map of the same domain |
 | `setup.py` | Setups: each item's state from what the map already asked, `complete`, the findings a setup raises, and the setup line every view shows |
 | `engine.py` | `map_domain`: input cleaning, the phase order, subdomain scans, limits, the gateway note |
 | `sources/spf.py` | Walking the SPF tree: credited includes, IP ranges, the lookup count, SPF findings |
@@ -225,6 +226,7 @@ wording may show whether something answers on port 443 there.
 | `sources/ct.py` | Certificate transparency: the only reader of certificate logs. Reads them once per map through a provider list (Cert Spotter always, crt.sh with `--ct`), each with its own tries, timeout and one-day disk cache, into one set of names; with `--ct`, each logged name resolved and matched by the same catalog matchers as the DNS sources |
 | `sources/subdomains.py` | Finding sending subdomains from a wordlist and the names `ct.py` read |
 | `render/view.py` | `SECTIONS`, the one list of section names in the order every view shows them, and the View every view renders: findings first, then services by tier with one evidence line per kind and the setup in one clause, then what was not recognised, checked and asked, counted unless evidence is set; and the helpers only views use (unknowns grouped by network, the claimed parts, the CT lines, the resolver words) |
+| `render/changes.py` | What changed since an earlier map, in the sentences the text and Markdown views show after the map with `--since` |
 | `render/text.py`, `render/html.py`, `render/markdown.py` | The terminal, web page and Markdown views of the View; they hold no logic about the map, and each walks `SECTIONS` for its sections' names and order, which `tests/test_sections.py` checks. The Markdown follows the terminal's layout in plain headings and lists, records in code spans, so it reads the same pasted as plain text. `tests/snapshots` holds all three, for every corpus case, the text and Markdown with evidence off and on |
 | `cli.py` | The `sendermap` command, and `sendermap mcp`, which starts the MCP server |
 | `mcp_server.py` | The MCP server: its two tools, two resources and instructions, and the summary of a map |
@@ -538,6 +540,34 @@ advice. The engine writes the story before the reconciliation, so a claimed list
 it. The text view prints it under the headline, the Markdown view under the counts a sentence a paragraph, the
 web page above the map, and JSON carries it as `story`.
 
+## Since an earlier map
+
+`sendermap DOMAIN --since old.json` builds today's map as usual, then compares it with an
+earlier map of the same domain saved with `--json`. `compare.py` is pure: it reads both maps as
+their sendermap/1 JSON, so a file from an older release reads too, and every field it lacks is
+taken as not recorded, never as empty. The command line reads and checks the file before any
+lookup: a file that is missing, not JSON, not a sendermap/1 map or a map of another domain exits
+2 with one sentence on stderr.
+
+Services are keyed by their name in the vendor data, and by the names under the domain they were
+found at. A risk or warning is keyed by its severity and title; notes are left out.
+
+The line that matters is between gone and not checked this time. A service the earlier map found
+through a source this run did not consult or could not trust is not checked, never gone: the
+website when it was not read, a subdomain when the search was off or cut short or the name came
+from certificate logs only the earlier run read, a certificate log claim with `--ct` off now, a
+DKIM selector the early stop skipped, left unasked or whose lookup failed, a CNAME label not asked
+or failed, or a gap of the claim's kind at that name. The same test runs the other way: a service
+found through a source the earlier run did not check is new to the map, not added. A tier that
+fell because this run missed what held it up says so, and a finding is not checked, not cleared,
+when a gap says its record went unanswered. Each such item names the sources in words.
+
+The text and Markdown views add a section after the map, Since the earlier map, one sentence a
+change; when nothing both runs checked changed it says so in one line, and the things not checked
+follow. `--json` adds a top-level `changes` block (addition only, described in the schema).
+Without `--since` the output is byte for byte what it was. The website and the MCP server do not
+offer it, and the exit codes do not change.
+
 ## Claimed senders
 
 A client says which services they use; the map says what DNS shows. `reconcile.py` is pure: it
@@ -676,11 +706,14 @@ recorder keeps the answers, not those requests.
   and every logged name resolved and matched), `--doh` (Cloudflare DNS over HTTPS), `--claimed`
   (a comma separated list of the services the client says they use) and `--claimed-file` (one
   per line; both may be given), and `--output PATH` (the chosen format to a file, text without
-  colour). Exit codes: 0 the map was built, 2 bad input (a malformed domain, a bad flag, a
-  claimed file that cannot be read, an output that cannot be written), 3 no map, because both
+  colour), and `--since FILE` (what changed since an earlier map saved with `--json`). Exit
+  codes: 0 the map was built, 2 bad input (a malformed domain, a bad flag, a claimed file that
+  cannot be read, a `--since` file that is missing, not JSON, not a sendermap/1 map or a map of
+  another domain, refused before any lookup, an output that cannot be written), 3 no map, because both
   the TXT and the MX lookups at the domain itself failed, so the resolver decided the answer.
   The spinner goes to stderr and only when stderr is a terminal, so stdout or the file holds the
-  map alone. `tests/test_cli.py` holds the exit codes, `--output` and the quiet stderr. Both
+  map alone. `tests/test_cli.py` holds the exit codes, `--output` and the quiet stderr; `tests/test_since.py`
+  holds `--since`. Both
   certificate logs are cached in `$XDG_CACHE_HOME/sendermap/ct` or `~/.cache/sendermap/ct`, one
   directory per provider. The web site does not use `--ct` or the cache: it reads Cert Spotter
   for the subdomain search on each map it builds.
