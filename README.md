@@ -65,8 +65,8 @@ that supports it, so you can check it yourself.
 
 - **SPF** is walked as a tree, crediting only links that actually authorize senders.
 - **DKIM** keys are found by scanning the names services use, and credited by where they point.
-  A plain name many hosts use, such as `s1`, credits its service (Klaviyo) only where the
-  domain's SPF, MX or an NS delegation already shows that service.
+  A plain name many hosts use, such as `s1`, credits its service (SendGrid or Klaviyo) only
+  where the domain's SPF, MX or an NS delegation already shows that service.
 - **Raw IP ranges** in SPF are named by matching them against the ranges each service publishes,
   then by who owns the network.
 - **Report addresses** come from the DMARC and TLS-RPT records. A name with no DMARC record of its

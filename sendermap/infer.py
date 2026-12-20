@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Iterable
+from dataclasses import replace
 
-from .catalog import Catalog
-from .model import Claim, Kind, Role, Service, Tier
+from .catalog import Catalog, ReceivedThrough
+from .dns import norm
+from .model import Claim, Evidence, Kind, Role, Service, Tier
 
 
 def services(claims: Iterable[Claim], catalog: Catalog, domain: str) -> tuple[Service, ...]:
@@ -56,3 +58,33 @@ def backed_selectors(claims: Iterable[Claim], catalog: Catalog) -> dict[str, Cla
             for selector in sorted(catalog.backs(claim.service)):
                 backed.setdefault(selector, claim)
     return backed
+
+
+# The MX claim kinds a received_through rule moves to the mailbox service.
+_MX_KINDS = frozenset({Kind.MX, Kind.SUBDOMAIN_MX, Kind.SUBDOMAIN_MAILBOX})
+
+
+def received_through(claims: tuple[Claim, ...], catalog: Catalog, domain: str) -> tuple[Claim, ...]:
+    """The claims with each MX claim on a shared host moved to the mailbox service that receives
+    through it, where that service's own signal is at the same name: an Amazon SES inbound host
+    with Amazon WorkMail's autodiscover CNAME beside it is WorkMail's mailbox. The signal's
+    record supports the moved claim."""
+    signals = {(c.service, c.kind, c.where): c.evidence for c in claims}
+    return tuple(_moved(c, catalog.received_through, signals, domain) for c in claims)
+
+
+def _moved(
+    claim: Claim,
+    rules: tuple[ReceivedThrough, ...],
+    signals: dict[tuple[str, Kind, str], Evidence],
+    domain: str,
+) -> Claim:
+    if claim.kind not in _MX_KINDS:
+        return claim
+    host = norm(claim.evidence.value.partition(" ")[2])
+    for rule in rules:
+        signal = signals.get((rule.vendor, Kind.AUTODISCOVER, claim.where))
+        if claim.service == rule.through and host in rule.mx and signal is not None:
+            kind = Kind.MX if claim.where == domain else Kind.SUBDOMAIN_MAILBOX
+            return replace(claim, service=rule.vendor, kind=kind, supporting=(signal,))
+    return claim
