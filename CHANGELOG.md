@@ -11,6 +11,10 @@ fails before anything is published.
 
 ## Unreleased
 
+- 34 more subprocessor-name proofs now cite a real subprocessor list on a customer's site, each
+  read and checked for the name in a listing row, in place of a homepage. Six still cite a
+  homepage (AWeber, Barracuda, DuoCircle, Omnivery/Mailkit, Proton Mail, Zoho Campaigns).
+
 ## 0.1.20 (2026-12-20)
 
 - `sendermap DOMAIN --since old.json` reports what changed since a map saved with `--json`:

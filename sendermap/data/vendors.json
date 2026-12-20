@@ -313,9 +313,9 @@
         {
           "value": "ActiveCampaign",
           "proof": {
-            "domain": "activecampaign.com",
-            "record": "https://activecampaign.com/",
-            "date": "2026-10-09"
+            "domain": "cialfo.co",
+            "record": "https://help.cialfo.co/en/articles/3689151-cialfo-s-list-of-sub-processors",
+            "date": "2026-12-20"
           }
         }
       ],
@@ -569,9 +569,9 @@
         {
           "value": "Amazon SES",
           "proof": {
-            "domain": "amazonses.com",
-            "record": "https://amazonses.com/",
-            "date": "2026-10-09"
+            "domain": "optimizely.com",
+            "record": "https://www.optimizely.com/legal/sub-processors/third-party",
+            "date": "2026-12-20"
           }
         }
       ],
@@ -788,9 +788,9 @@
         {
           "value": "Attentive",
           "proof": {
-            "domain": "attentive.com",
-            "record": "https://attentive.com/",
-            "date": "2026-10-09"
+            "domain": "ritueldefille.com",
+            "record": "https://ritueldefille.com/pages/subprocessors",
+            "date": "2026-12-20"
           }
         }
       ],
@@ -990,9 +990,9 @@
         {
           "value": "Braze",
           "proof": {
-            "domain": "braze.com",
-            "record": "https://braze.com/",
-            "date": "2026-10-09"
+            "domain": "lumalabs.ai",
+            "record": "https://lumalabs.ai/legal/subprocessors",
+            "date": "2026-12-20"
           }
         }
       ]
@@ -1062,9 +1062,9 @@
         {
           "value": "Brevo",
           "proof": {
-            "domain": "sendinblue.com",
-            "record": "https://sendinblue.com/",
-            "date": "2026-10-09"
+            "domain": "lyftio.com",
+            "record": "https://lyftio.com/legal/sub-processors/",
+            "date": "2026-12-20"
           }
         }
       ],
@@ -1142,9 +1142,9 @@
         {
           "value": "Calendly",
           "proof": {
-            "domain": "calendly.com",
-            "record": "https://calendly.com/",
-            "date": "2026-10-09"
+            "domain": "tes.com",
+            "record": "https://www.tes.com/policies/sub-processors",
+            "date": "2026-12-20"
           }
         }
       ]
@@ -1218,9 +1218,9 @@
         {
           "value": "Campaign Monitor",
           "proof": {
-            "domain": "campaignmonitor.com",
-            "record": "https://campaignmonitor.com/",
-            "date": "2026-10-09"
+            "domain": "postcoder.com",
+            "record": "https://postcoder.com/sub-processors",
+            "date": "2026-12-20"
           }
         }
       ],
@@ -1636,9 +1636,9 @@
         {
           "value": "Constant Contact",
           "proof": {
-            "domain": "jotform.com",
-            "record": "https://jotform.com/",
-            "date": "2026-10-10"
+            "domain": "tormano.com",
+            "record": "https://tormano.com/subprocessors",
+            "date": "2026-12-20"
           }
         }
       ],
@@ -2098,9 +2098,9 @@
         {
           "value": "Elastic Email",
           "proof": {
-            "domain": "elasticemail.com",
-            "record": "https://elasticemail.com/",
-            "date": "2026-10-09"
+            "domain": "digitalocean.com",
+            "record": "https://www.digitalocean.com/trust/subprocessors",
+            "date": "2026-12-20"
           }
         }
       ],
@@ -2383,9 +2383,9 @@
         {
           "value": "Everlytic",
           "proof": {
-            "domain": "everlytic.com",
-            "record": "https://everlytic.com/",
-            "date": "2026-10-09"
+            "domain": "rocketseed.com",
+            "record": "https://www.rocketseed.com/about/rocketseed-sub-processors/",
+            "date": "2026-12-20"
           }
         }
       ]
@@ -2521,9 +2521,9 @@
         {
           "value": "Fastmail",
           "proof": {
-            "domain": "fastmail.com",
-            "record": "https://fastmail.com/",
-            "date": "2026-10-09"
+            "domain": "supersaas.com",
+            "record": "https://www.supersaas.com/info/subprocessors",
+            "date": "2026-12-20"
           }
         }
       ],
@@ -2581,9 +2581,9 @@
         {
           "value": "Firebase",
           "proof": {
-            "domain": "firebase.com",
-            "record": "https://firebase.com/",
-            "date": "2026-10-09"
+            "domain": "simplyprint.io",
+            "record": "https://simplyprint.io/legal/subprocessors",
+            "date": "2026-12-20"
           }
         }
       ],
@@ -2607,9 +2607,9 @@
         {
           "value": "Freshdesk",
           "proof": {
-            "domain": "freshdesk.com",
-            "record": "https://freshdesk.com/",
-            "date": "2026-10-09"
+            "domain": "loops.so",
+            "record": "https://loops.so/subprocessors",
+            "date": "2026-12-20"
           }
         }
       ],
@@ -2676,9 +2676,9 @@
         {
           "value": "GetResponse",
           "proof": {
-            "domain": "getresponse.com",
-            "record": "https://getresponse.com/",
-            "date": "2026-10-09"
+            "domain": "woodpecker.co",
+            "record": "https://woodpecker.co/processors-list/",
+            "date": "2026-12-20"
           }
         }
       ],
@@ -2993,9 +2993,9 @@
         {
           "value": "Google Workspace",
           "proof": {
-            "domain": "doubleclick.net",
-            "record": "https://doubleclick.net/",
-            "date": "2026-10-10"
+            "domain": "shipbob.com",
+            "record": "https://www.shipbob.com/shipbob-data-subprocessor-list/",
+            "date": "2026-12-20"
           }
         }
       ],
@@ -3090,9 +3090,9 @@
         {
           "value": "Gorgias",
           "proof": {
-            "domain": "gorgias.com",
-            "record": "https://gorgias.com/",
-            "date": "2026-10-09"
+            "domain": "sweelee.com.sg",
+            "record": "https://help.sweelee.com.sg/service-providers/",
+            "date": "2026-12-20"
           }
         }
       ]
@@ -3635,9 +3635,9 @@
         {
           "value": "IONOS",
           "proof": {
-            "domain": "ionos.com",
-            "record": "https://ionos.com/",
-            "date": "2026-10-09"
+            "domain": "klugdigital.de",
+            "record": "https://docs.klugdigital.de/de/trust-center/unterauftragsverarbeiter",
+            "date": "2026-12-20"
           }
         }
       ],
@@ -3690,9 +3690,9 @@
         {
           "value": "Iterable",
           "proof": {
-            "domain": "iterable.com",
-            "record": "https://iterable.com/",
-            "date": "2026-10-09"
+            "domain": "friendbuy.com",
+            "record": "https://www.friendbuy.com/sub-processors",
+            "date": "2026-12-20"
           }
         }
       ],
@@ -3834,9 +3834,9 @@
         {
           "value": "Klaviyo",
           "proof": {
-            "domain": "klaviyo.com",
-            "record": "https://klaviyo.com/",
-            "date": "2026-10-09"
+            "domain": "viacharacter.org",
+            "record": "https://www.viacharacter.org/trust/sub-processors",
+            "date": "2026-12-20"
           }
         }
       ],
@@ -4221,9 +4221,9 @@
         {
           "value": "MailerLite",
           "proof": {
-            "domain": "mailerlite.com",
-            "record": "https://mailerlite.com/",
-            "date": "2026-10-09"
+            "domain": "doorbell.io",
+            "record": "https://doorbell.io/sub-processors",
+            "date": "2026-12-20"
           }
         }
       ],
@@ -4636,9 +4636,9 @@
         {
           "value": "Mandrill",
           "proof": {
-            "domain": "mandrill.com",
-            "record": "https://mandrill.com/",
-            "date": "2026-10-09"
+            "domain": "energage.com",
+            "record": "https://www.energage.com/trust/energage-subprocessors/",
+            "date": "2026-12-20"
           }
         }
       ],
@@ -5037,9 +5037,9 @@
         {
           "value": "Microsoft 365",
           "proof": {
-            "domain": "microsoft.com",
-            "record": "https://microsoft.com/",
-            "date": "2026-10-09"
+            "domain": "ahrefs.com",
+            "record": "https://ahrefs.com/legal/subprocessors-list",
+            "date": "2026-12-20"
           }
         }
       ],
@@ -5183,9 +5183,9 @@
         {
           "value": "Mimecast",
           "proof": {
-            "domain": "mimecast.com",
-            "record": "https://mimecast.com/",
-            "date": "2026-10-09"
+            "domain": "tes.com",
+            "record": "https://www.tes.com/policies/sub-processors",
+            "date": "2026-12-20"
           }
         }
       ],
@@ -5335,9 +5335,9 @@
         {
           "value": "Omnisend",
           "proof": {
-            "domain": "omnisend.com",
-            "record": "https://omnisend.com/",
-            "date": "2026-10-09"
+            "domain": "wakesys.com",
+            "record": "https://www.wakesys.com/subprocessors",
+            "date": "2026-12-20"
           }
         }
       ]
@@ -5530,9 +5530,9 @@
         {
           "value": "Pipedrive",
           "proof": {
-            "domain": "pipedrive.com",
-            "record": "https://pipedrive.com/",
-            "date": "2026-10-09"
+            "domain": "cialfo.co",
+            "record": "https://help.cialfo.co/en/articles/3689151-cialfo-s-list-of-sub-processors",
+            "date": "2026-12-20"
           }
         }
       ]
@@ -5714,9 +5714,9 @@
         {
           "value": "Proofpoint",
           "proof": {
-            "domain": "proofpoint.com",
-            "record": "https://proofpoint.com/",
-            "date": "2026-10-09"
+            "domain": "cultureamp.com",
+            "record": "https://www.cultureamp.com/company/legal/subprocessor-list",
+            "date": "2026-12-20"
           }
         }
       ],
@@ -6121,9 +6121,9 @@
         {
           "value": "Resend",
           "proof": {
-            "domain": "resend.com",
-            "record": "https://resend.com/",
-            "date": "2026-10-09"
+            "domain": "ahrefs.com",
+            "record": "https://ahrefs.com/legal/subprocessors-list",
+            "date": "2026-12-20"
           }
         }
       ]
@@ -6189,9 +6189,9 @@
         {
           "value": "Sailthru",
           "proof": {
-            "domain": "sailthru.com",
-            "record": "https://sailthru.com/",
-            "date": "2026-10-09"
+            "domain": "better.email",
+            "record": "https://better.email/legal/subprocessors",
+            "date": "2026-12-20"
           }
         }
       ],
@@ -6489,9 +6489,9 @@
         {
           "value": "Salesforce Account Engagement",
           "proof": {
-            "domain": "pardot.com",
-            "record": "https://pardot.com/",
-            "date": "2026-10-09"
+            "domain": "better.email",
+            "record": "https://better.email/legal/subprocessors",
+            "date": "2026-12-20"
           }
         }
       ]
@@ -6873,9 +6873,9 @@
         {
           "value": "Shopify",
           "proof": {
-            "domain": "shopify.com",
-            "record": "https://shopify.com/",
-            "date": "2026-10-09"
+            "domain": "viacharacter.org",
+            "record": "https://www.viacharacter.org/trust/sub-processors",
+            "date": "2026-12-20"
           }
         }
       ],
@@ -7024,9 +7024,9 @@
         {
           "value": "SparkPost",
           "proof": {
-            "domain": "sparkpost.com",
-            "record": "https://sparkpost.com/",
-            "date": "2026-10-09"
+            "domain": "airship.com",
+            "record": "https://www.airship.com/legal/subprocessors/",
+            "date": "2026-12-20"
           }
         }
       ],
@@ -7128,9 +7128,9 @@
         {
           "value": "Square",
           "proof": {
-            "domain": "squareup.com",
-            "record": "https://squareup.com/",
-            "date": "2026-10-09"
+            "domain": "postcoder.com",
+            "record": "https://postcoder.com/sub-processors",
+            "date": "2026-12-20"
           }
         }
       ]
@@ -7171,9 +7171,9 @@
         {
           "value": "Squarespace",
           "proof": {
-            "domain": "squarespace.com",
-            "record": "https://squarespace.com/",
-            "date": "2026-10-09"
+            "domain": "sadiebluesoftware.com",
+            "record": "https://sadiebluesoftware.com/trust/third-party-sub-processors",
+            "date": "2026-12-20"
           }
         }
       ],
@@ -7926,9 +7926,9 @@
         {
           "value": "Zoho Mail",
           "proof": {
-            "domain": "zohomail.com",
-            "record": "https://zohomail.com/",
-            "date": "2026-10-09"
+            "domain": "praxcrm.com",
+            "record": "https://www.praxcrm.com/legal/subprocessors",
+            "date": "2026-12-20"
           }
         }
       ],
