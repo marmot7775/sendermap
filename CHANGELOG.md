@@ -50,12 +50,7 @@ fails before anything is published.
   authorizing every server (RFC 7208 sections 5.2 and 6.1).
 - Omnivery and Omnivery/Mailkit are one vendor, with Omnivery and Mailkit as aliases.
 - A pasted URL with `?` or `#` straight after the host maps its host. The API and the MCP tool say
-  a public suffix is a public suffix, as the command line does. The site accepts a pasted URL up
-  to 2048 characters and every 422 explains itself in a sentence.
-- The MCP tool splits claimed names on commas, as the command line and the API do.
-- Claimed lines use the view's status words; the JSON keeps the tier names.
-- Gaps name what was skipped ("read only when the certificate log is asked for") instead of
-  command line flags.
+  a public suffix is a public suffix, as the command line does.
 - A missing DKIM or SPF record "can pass DMARC only through" the other one.
 - llms.txt and the README say the stream can end with a `failed` event, and what 422, 429 and 503
   mean.
