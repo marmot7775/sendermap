@@ -125,6 +125,9 @@ given, plus buttons to copy the Markdown or download the map.
 The site's API gives the map as JSON (`/api/map?d=DOMAIN`), Markdown (`/api/map.md`), the HTML
 fragment the page shows (`/api/map.html`) and a server-sent event stream (`/api/map/stream`).
 Each takes `&claimed=`. Requests are rate limited per visitor and per target domain.
+An error answers 422 for input that is not a domain, 429 past the rate limit and 503 when the
+domain's own records could not be read, each with `detail` saying why; the stream ends with a
+`failed` event carrying `error` instead of the `map` event.
 [`/llms.txt`](https://sendermap.dns-audit.com/llms.txt) lists the API, the schema, the MCP
 endpoint and the skill for agents.
 

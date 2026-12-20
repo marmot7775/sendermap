@@ -264,7 +264,7 @@ class _Walk:
     ) -> _Walked:
         """Walk one record. `inside` is the service whose own record this is, if any;
         `authorized` is whether every link from the domain down to here authorizes."""
-        walked = _Walked()
+        walked = self._final(name, record, depth, inside, authorized)
         for term in evaluated(record):
             live = authorized and term.authorizes and inside is None
             walked += self._term(name, term, depth, live)
@@ -272,6 +272,21 @@ class _Walk:
                 link = _Link(name, term.value, term.mechanism, depth, inside, live)
                 walked += await self.follow(link)
         return walked
+
+    def _final(
+        self, name: str, record: str, depth: int, inside: str | None, authorized: bool
+    ) -> _Walked:
+        """An authorizing "all" that ends a record below the domain's own, in one of the
+        domain's own records: the include or redirect that reaches it then passes every
+        address (RFC 7208 sections 5.2 and 6.1). The domain's own "all" is judged in
+        `_findings`."""
+        final = next((t for t in terms(record) if t.mechanism == "all"), None)
+        if depth == 0 or final is None or not final.authorizes:
+            return _Walked()
+        if not authorized or inside is not None:
+            return _Walked()
+        evidence = Evidence(name, "TXT", final.text, self.ctx.checked_at)
+        return _Walked(opens=((evidence, ("IPv4", "IPv6")),))
 
     def _term(self, name: str, term: Term, depth: int, live: bool) -> _Walked:
         """What one term says by itself: a lookup it costs, a range it lists, an include hint,
@@ -431,18 +446,22 @@ def _opens_every(where: str, opens: list[tuple[Evidence, tuple[str, ...]]]) -> F
     )
     quoted = ", ".join(e.value + ("" if e.name == where else f" (in {e.name})") for e, _ in opens)
     cover = "covers" if len(opens) == 1 else "cover"
-    lookups = [e.value for e, _ in opens if not e.value.lstrip("+").lower().startswith("ip")]
+    lookups = [
+        e.value for e, _ in opens if not e.value.lstrip("+").lower().startswith(("ip", "all"))
+    ]
     caveat = (
         f" An a or mx term with prefix length 0 ({', '.join(lookups)}) matches every address "
         "of its family as soon as its name has a single address."
         if lookups
         else ""
     )
+    is_all = any(e.value.lstrip("+").lower() == "all" for e, _ in opens)
+    like = "" if is_all else ", as with +all"
     return Finding(
         Severity.RISK,
         f"SPF at {where} authorizes {every}",
         f"It authorizes {quoted}, which {cover} every {' and '.join(families)} address, so {who} "
-        f"passes SPF as this domain, as with +all.{caveat}",
+        f"passes SPF as this domain{like}.{caveat}",
         tuple(e for e, _ in opens),
     )
 

@@ -16,7 +16,8 @@ async def collect(ctx: Context) -> Observed:
     if not record.answered:
         gap = Gap(f"MTA-STS: TXT at {name}", record.status.value, GapKind.MTA_STS)
         return Observed(gaps=(gap,))
-    if not any(r.lower().startswith("v=stsv1") for r in record.records):
+    # RFC 8461 section 3.1: the record starts with v=STSv1 exactly, case sensitive.
+    if not any(r.split(";", 1)[0].rstrip(" \t") == "v=STSv1" for r in record.records):
         return Observed()
     url = f"https://mta-sts.{ctx.domain}/.well-known/mta-sts.txt"
     if ctx.http is None:

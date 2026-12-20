@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass
 
+from .. import suffixes
 from ..dns import Answer
 from ..model import Claim, Evidence, Finding, Gap, GapKind, Kind, Observed, Severity, Unknown
 from . import Context, negative
@@ -21,15 +22,26 @@ NAME_LIMIT = 253  # octets in a DNS name, without the final dot
 
 
 def versioned(answer: Answer, version: str) -> list[str]:
-    """The records whose first tag is v=<version>, as a receiver counts them (RFC 9989 for DMARC,
-    RFC 8460 for TLS-RPT): the tag name and value are not case sensitive here, spaces around the
-    "=" and the ";" are allowed, and v=DMARC10 is not v=DMARC1."""
-    found = []
-    for record in answer.records:
-        key, sep, value = record.split(";", 1)[0].partition("=")
-        if sep and key.strip().lower() == "v" and value.strip().lower() == version:
-            found.append(record)
-    return found
+    """The records a receiver counts as `version` records: those whose first tag is exactly it.
+
+    For DMARC (`DMARC1`, RFC 9989 section 4.8) the tag name is not case sensitive and spaces
+    may sit around the "=", but the value is: v=dmarc1 and v=DMARC10 are not v=DMARC1. For
+    TLS-RPT (`TLSRPTv1`, RFC 8460 section 3) the whole of "v=TLSRPTv1" is case sensitive, with
+    no spaces. Spaces around the ";" are allowed in both."""
+    return [r for r in answer.records if _version(r, version) == "exact"]
+
+
+def _version(record: str, version: str) -> str:
+    """The word "exact" when the record's first tag is v=`version` as the standard writes it, "near"
+    when it is only by a case-blind, space-blind reading (a record receivers ignore), and ""
+    when it is some other record."""
+    first = record.split(";", 1)[0].rstrip(" \t")
+    key, sep, value = first.partition("=")
+    if not sep or key.strip().lower() != "v" or value.strip().lower() != version.lower():
+        return ""
+    if version == "TLSRPTv1":
+        return "exact" if first == f"v={version}" else "near"
+    return "exact" if value.strip() == version else "near"
 
 
 def report_domains(record: str, tags: tuple[str, ...]) -> list[str]:
@@ -57,13 +69,15 @@ async def collect(ctx: Context) -> Observed:
     )
     observed = Observed()
     for answer, record_name, version, tags, kind, label in (
-        (dmarc, "DMARC", "dmarc1", DMARC_TAGS, Kind.DMARC_REPORTS, "DMARC reports go to"),
-        (tlsrpt, "TLS-RPT", "tlsrptv1", ("rua",), Kind.TLSRPT_REPORTS, "TLS reports go to"),
+        (dmarc, "DMARC", "DMARC1", DMARC_TAGS, Kind.DMARC_REPORTS, "DMARC reports go to"),
+        (tlsrpt, "TLS-RPT", "TLSRPTv1", ("rua",), Kind.TLSRPT_REPORTS, "TLS reports go to"),
     ):
         if not answer.answered:
             asked = f"{record_name}: TXT at {answer.name}"
             observed += Observed(gaps=(Gap(asked, answer.status.value, GapKind.REPORTS, 1),))
         records = versioned(answer, version)
+        if not records and (near := [r for r in answer.records if _version(r, version)]):
+            observed += Observed(findings=(_ignored(ctx, answer.name, record_name, near),))
         if len(records) > 1:
             observed += Observed(findings=(_several(ctx, answer.name, record_name, records),))
             continue
@@ -79,9 +93,11 @@ async def collect(ctx: Context) -> Observed:
 
 
 def _own(host: str, domain: str) -> bool:
-    """The domain itself, a name under it, or a name above it: one organizational domain, so
-    no authorization is needed and nothing outside the domain is credited."""
-    return host == domain or host.endswith("." + domain) or domain.endswith("." + host)
+    """The domain itself, a name under it, or a name above it that is not a public suffix: one
+    organizational domain, so no authorization is needed and nothing outside the domain is
+    credited."""
+    above = domain.endswith("." + host) and not suffixes.is_public(host)
+    return host == domain or host.endswith("." + domain) or above
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,7 +125,7 @@ async def _authorized(ctx: Context, host: str, record: str, kind: Kind) -> _Chec
     if not answer.answered:
         asked = f"DMARC report authorization: TXT at {name}"
         return _Check(gap=Gap(asked, answer.status.value, GapKind.REPORTS, 1))
-    granted = versioned(answer, "dmarc1")
+    granted = versioned(answer, "DMARC1")
     if not granted:
         return _denied(ctx, host, name, (policy, negative(answer, ctx.checked_at)))
     return _granted(ctx, host, name, policy, granted)
@@ -148,9 +164,11 @@ def _redirected(granted: list[str], tag: str, host: str) -> bool:
 
 
 def _may_share_parent(host: str, domain: str) -> bool:
-    """Whether the two names end in the same two labels, so they may be one organizational
-    domain (two names under example.com, or under co.uk), which this map does not work out."""
-    return host.split(".")[-2:] == domain.split(".")[-2:]
+    """Whether the two names sit in one registered domain (two names under example.co.uk), so
+    they may be one organizational domain, which this map does not work out. Two names that
+    share only a public suffix, such as co.uk, are two owners' domains."""
+    shared = suffixes.registered(host)
+    return shared is not None and shared == suffixes.registered(domain)
 
 
 def _credit(
@@ -208,5 +226,20 @@ def _several(ctx: Context, name: str, record_name: str, records: list[str]) -> F
         f"A receiver that finds more than one {record_name} record at a name uses none of them, "
         "so the report addresses in them receive nothing and none is credited here. Publish "
         "one record.",
+        tuple(Evidence(name, "TXT", r, ctx.checked_at) for r in records),
+    )
+
+
+def _ignored(ctx: Context, name: str, record_name: str, records: list[str]) -> Finding:
+    """A record that reads as a DMARC or TLS-RPT record only when its version is read without
+    regard to case or spaces: receivers ignore it, so its report addresses receive nothing."""
+    exact = "v=DMARC1" if record_name == "DMARC" else "v=TLSRPTv1"
+    rule = "RFC 9989 section 4.7" if record_name == "DMARC" else "RFC 8460 section 3"
+    return Finding(
+        Severity.RISK,
+        f"{name} publishes a {record_name} record receivers ignore",
+        f"Its version is not written exactly as {exact}, and the version is case sensitive "
+        f"({rule}), so receivers ignore the whole record and none of its report addresses is "
+        f"credited here. Write the version as {exact}.",
         tuple(Evidence(name, "TXT", r, ctx.checked_at) for r in records),
     )
