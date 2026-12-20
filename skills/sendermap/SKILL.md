@@ -17,8 +17,8 @@ Use the MCP tool when the Sendermap server is connected; otherwise use the comma
 **MCP tool `sendermap_map`.** Parameters:
 
 - `domain`: the domain to map. A URL or an email address works; the domain is taken from it.
-- `claimed`: the service names the domain's owner says they use, as a list. Leave it empty
-  when nobody gave a list.
+- `claimed`: the service names the domain's owner says they use, as a list. Commas inside an
+  item separate names too, as on the command line. Leave it empty when nobody gave a list.
 - `website` (default true): read the homepage and the subprocessor page.
 - `subdomains` (default true): search for sending subdomains such as `email.` or `mg.`.
 - `certificate_log` (default false): also read crt.sh and resolve every logged name. Slow;

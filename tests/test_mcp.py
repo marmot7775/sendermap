@@ -247,3 +247,19 @@ def test_the_text_block_says_short_keys_at_one_name_once_most_severe_first() -> 
         f"- Two DKIM keys at mapped.test are 1024-bit: s1 and s2 (warning). {warn}",
         "- A note (note). Said last.",
     ]
+
+
+async def test_the_map_tool_splits_each_claimed_item_on_commas() -> None:
+    # An agent filling the list from a sentence passes one comma separated string, as the command
+    # line and the API take it.
+    async with Client(mcp_server.create(fake)) as client:
+        result = await client.call_tool(
+            "sendermap_map",
+            {"domain": "mapped.test", "claimed": ["Office 365, Mailchimp", "Acme Mail"]},
+        )
+    data = result.structured_content
+    assert data is not None
+    confirmed = [row["claimed_as"] for row in data["reconciliation"]["confirmed"]]
+    assert ["Office 365"] in confirmed
+    assert ["Mailchimp"] in confirmed
+    assert data["reconciliation"]["unknown"] == ["Acme Mail"]
