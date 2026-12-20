@@ -2310,14 +2310,14 @@
  "gaps": [
   {
    "asked": "the website",
-   "happened": "not read: web checks were turned off (--no-web)",
+   "happened": "not read: web checks were turned off",
    "kind": "off",
    "count": 0,
    "cap": 0
   },
   {
    "asked": "certificate transparency, crt.sh: GET https://crt.sh/?q=%25.medium.com&output=json",
-   "happened": "not asked: read only with --ct (it also holds expired certificates)",
+   "happened": "not asked: read only when the certificate log is asked for (it also holds expired certificates)",
    "kind": "off",
    "count": 0,
    "cap": 0
@@ -2695,5 +2695,5 @@
    ]
   }
  ],
- "story": "Google Workspace receives the domain's mail and has a DKIM key in place to sign it. Six other services are set up to send as the domain: two transactional (Amazon SES, SendGrid), two support and CRM (Intercom, Zendesk), two commerce and apps (KnowBe4, Tipalti); three more are likely from a DKIM key name alone (Cloudflare Email Routing, Kit, Mandrill). DMARC reports go to Valimail. Not checked: the website (turned off), DKIM selectors past the first 27 on two subdomains, and the crt.sh certificate log (read only with --ct)."
+ "story": "Google Workspace receives the domain's mail and has a DKIM key in place to sign it. Six other services are set up to send as the domain: two transactional (Amazon SES, SendGrid), two support and CRM (Intercom, Zendesk), two commerce and apps (KnowBe4, Tipalti); three more are likely from a DKIM key name alone (Cloudflare Email Routing, Kit, Mandrill). DMARC reports go to Valimail. Not checked: the website (turned off), DKIM selectors past the first 27 on two subdomains, and the crt.sh certificate log (read only when asked for)."
 }

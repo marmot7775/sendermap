@@ -17,4 +17,4 @@ Checked 2026-10-12 01:25 UTC: 210 DNS lookups in 0.0 s over Google DNS over HTTP
 
 Not run:
 
-- certificate transparency, crt.sh. Read only with --ct (it also holds expired certificates).
+- certificate transparency, crt.sh. Read only when the certificate log is asked for (it also holds expired certificates).

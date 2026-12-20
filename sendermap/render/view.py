@@ -354,7 +354,8 @@ class OffView:
     how: str
 
     def __str__(self) -> str:
-        """ "certificate transparency, crt.sh. Read only with --ct (...)."": the check, then how
+        """ "certificate transparency, crt.sh. Read only when the certificate log is asked for
+        (...)."": the check, then how
         to run it as a sentence of its own."""
         return f"{self.check}. {self.how[:1].upper()}{self.how[1:]}."
 

@@ -1638,14 +1638,14 @@
  "gaps": [
   {
    "asked": "the website",
-   "happened": "not read: web checks were turned off (--no-web)",
+   "happened": "not read: web checks were turned off",
    "kind": "off",
    "count": 0,
    "cap": 0
   },
   {
    "asked": "certificate transparency, crt.sh: GET https://crt.sh/?q=%25.glossier.com&output=json",
-   "happened": "not asked: read only with --ct (it also holds expired certificates)",
+   "happened": "not asked: read only when the certificate log is asked for (it also holds expired certificates)",
    "kind": "off",
    "count": 0,
    "cap": 0
@@ -1979,5 +1979,5 @@
  "logo": null,
  "schema": "sendermap/1",
  "absences": [],
- "story": "Google Workspace receives the domain's mail and has a DKIM key in place to sign it. Six other services are set up to send as the domain: three support and CRM (Help Scout, Salesforce, Zendesk), one marketing (Klaviyo), two transactional (Postmark, SendGrid); one more is likely from a DKIM key name alone (Mandrill). One service shows an account and nothing set up to send (Amazon SES); DMARC reports go to Valimail. Not checked: the website (turned off), DKIM selectors past the first 27 on three subdomains, and the crt.sh certificate log (read only with --ct)."
+ "story": "Google Workspace receives the domain's mail and has a DKIM key in place to sign it. Six other services are set up to send as the domain: three support and CRM (Help Scout, Salesforce, Zendesk), one marketing (Klaviyo), two transactional (Postmark, SendGrid); one more is likely from a DKIM key name alone (Mandrill). One service shows an account and nothing set up to send (Amazon SES); DMARC reports go to Valimail. Not checked: the website (turned off), DKIM selectors past the first 27 on three subdomains, and the crt.sh certificate log (read only when asked for)."
 }

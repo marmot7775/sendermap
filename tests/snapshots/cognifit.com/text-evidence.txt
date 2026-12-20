@@ -176,6 +176,6 @@ How this was checked
     DKIM selectors: acdkim1, acdkim2, ses, ses1, ses2, aweber_key_a, aweber_key_b, aweber_key_c
   At send.cognifit.com: 8 possible DKIM key names.
     DKIM selectors: acdkim1, acdkim2, ses, ses1, ses2, aweber_key_a, aweber_key_b, aweber_key_c
-  Not run: the website. Web checks were turned off (--no-web).
-  Not run: certificate transparency, crt.sh. Read only with --ct (it also holds expired             
-  certificates).                                                                                    
+  Not run: the website. Web checks were turned off.
+  Not run: certificate transparency, crt.sh. Read only when the certificate log is asked for (it    
+  also holds expired certificates).                                                                 

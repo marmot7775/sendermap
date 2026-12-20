@@ -358,10 +358,10 @@ def _sorted(findings: tuple[Finding, ...]) -> tuple[Finding, ...]:
     return tuple(sorted(dict.fromkeys(findings), key=lambda f: order.index(f.severity)))
 
 
-_NO_WEB = Gap("the website", "not read: web checks were turned off (--no-web)", GapKind.OFF)
+_NO_WEB = Gap("the website", "not read: web checks were turned off", GapKind.OFF)
 _NO_SUBDOMAINS = Gap(
     "sending subdomains",
-    "not searched: subdomain checks were turned off (--no-subdomains)",
+    "not searched: subdomain checks were turned off",
     GapKind.OFF,
 )
 

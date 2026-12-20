@@ -7,7 +7,7 @@
 <div class="story">
 <p>Microsoft 365 receives the domain&#x27;s mail and has a DKIM key in place to sign it.</p>
 <p>Twelve other services are set up to send as the domain: six transactional (Amazon SES, Mailgun, Mailjet, Postmark, SendGrid, SparkPost), two support and CRM (Freshdesk, Zendesk), one mailbox (Google Workspace), two marketing (Iterable, Mailchimp), one commerce and apps (Shopify); two more are likely from a DKIM key name alone (Customer.io, Mandrill).</p>
-<p class="story-muted">Not checked: the website (turned off), DKIM selectors past the first 27 on three subdomains, six subdomains whose DNS failed to answer, 34 names from certificate logs left out by a limit, and the crt.sh certificate log (read only with --ct).</p>
+<p class="story-muted">Not checked: the website (turned off), DKIM selectors past the first 27 on three subdomains, six subdomains whose DNS failed to answer, 34 names from certificate logs left out by a limit, and the crt.sh certificate log (read only when asked for).</p>
 </div>
 </div>
 <section class="view-section glance">
@@ -623,8 +623,8 @@
 <li>sending subdomains: TXT, MX and NS at apisdk.allbirds.com, community.allbirds.com, dataplane.allbirds.com, jssdk.allbirds.com, rerun.allbirds.com, www.jssdk.allbirds.com: the domain&#x27;s DNS servers failed to answer (SERVFAIL), so whether they send is not known</li>
 <li>DKIM selectors at <span class="mono">alerts</span> and <span class="mono">mail.allbirds.com</span>: 90 of 126 not asked at each. The first 27 were asked, plus any the name&#x27;s own SPF, MX or delegation points to (cap 27).</li>
 <li>DKIM selectors at <span class="mono">info.allbirds.com</span>: 95 of 122 not asked. The first 27 were asked, plus any the name&#x27;s own SPF, MX or delegation points to (cap 27).</li>
-<li>the website. Web checks were turned off (--no-web).</li>
-<li>certificate transparency, crt.sh. Read only with --ct (it also holds expired certificates).</li>
+<li>the website. Web checks were turned off.</li>
+<li>certificate transparency, crt.sh. Read only when the certificate log is asked for (it also holds expired certificates).</li>
 </ul>
 <h4>What was asked</h4>
 <p class="asked-total">803 lookups at 6 names</p>

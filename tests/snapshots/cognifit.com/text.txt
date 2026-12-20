@@ -114,7 +114,7 @@ How this was checked
   At cognifit.com: 126 possible DKIM key names, 25 service record names, 1 web page.
   At messages.cognifit.com: 8 possible DKIM key names.
   At send.cognifit.com: 8 possible DKIM key names.
-  Not run: the website. Web checks were turned off (--no-web).
-  Not run: certificate transparency, crt.sh. Read only with --ct (it also holds expired             
-  certificates).                                                                                    
+  Not run: the website. Web checks were turned off.
+  Not run: certificate transparency, crt.sh. Read only when the certificate log is asked for (it    
+  also holds expired certificates).                                                                 
   Add --evidence to see every record behind each line.

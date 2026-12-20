@@ -1042,14 +1042,14 @@
  "gaps": [
   {
    "asked": "the website",
-   "happened": "not read: web checks were turned off (--no-web)",
+   "happened": "not read: web checks were turned off",
    "kind": "off",
    "count": 0,
    "cap": 0
   },
   {
    "asked": "certificate transparency, crt.sh: GET https://crt.sh/?q=%25.mills-reeve.com&output=json",
-   "happened": "not asked: read only with --ct (it also holds expired certificates)",
+   "happened": "not asked: read only when the certificate log is asked for (it also holds expired certificates)",
    "kind": "off",
    "count": 0,
    "cap": 0
@@ -1331,5 +1331,5 @@
  "logo": null,
  "schema": "sendermap/1",
  "absences": [],
- "story": "Mimecast stands in front of the domain's mail as a security gateway, so the mailbox provider is not visible from MX. Four other services are set up to send as the domain: one commerce and apps (Docebo), one support and CRM (Freshdesk), one mailbox (Microsoft 365), one transactional (SendGrid). DMARC reports go to Mimecast DMARC Analyzer. Not checked: the website (turned off), DKIM selectors past the first 27 on two subdomains, and the crt.sh certificate log (read only with --ct)."
+ "story": "Mimecast stands in front of the domain's mail as a security gateway, so the mailbox provider is not visible from MX. Four other services are set up to send as the domain: one commerce and apps (Docebo), one support and CRM (Freshdesk), one mailbox (Microsoft 365), one transactional (SendGrid). DMARC reports go to Mimecast DMARC Analyzer. Not checked: the website (turned off), DKIM selectors past the first 27 on two subdomains, and the crt.sh certificate log (read only when asked for)."
 }

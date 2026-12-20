@@ -418,7 +418,7 @@ def _other(gaps: Sequence[Gap]) -> str:
 def _off(gap: Gap) -> str:
     """A check the caller turned off, by what it is."""
     if gap.asked.startswith(f"certificate transparency, {CRT_SH.name}:"):
-        return f"the {CRT_SH.name} certificate log (read only with --ct)"
+        return f"the {CRT_SH.name} certificate log (read only when asked for)"
     if gap.asked.startswith("MTA-STS policy"):
         return "the MTA-STS policy (turned off with the website and subdomains)"
     if gap.asked == "sending subdomains":

@@ -257,7 +257,10 @@ async def test_without_ct_only_cert_spotter_is_asked_and_crt_sh_is_an_off_gap() 
         CtProvider("crt.sh", CtStatus.OFF, 0),
     )
     (off,) = [g for g in result.gaps if "crt.sh" in g.asked]
-    assert off.happened == "not asked: read only with --ct (it also holds expired certificates)"
+    assert off.happened == (
+        "not asked: read only when the certificate log is asked for (it also holds expired "
+        "certificates)"
+    )
     assert "accounts.allbirds.com" in result.subdomains_checked
     assert ct_lines(result) == []
 

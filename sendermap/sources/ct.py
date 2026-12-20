@@ -194,11 +194,16 @@ async def _ask(
     return rows, CtProvider(provider.name, status, count), asked
 
 
+_ASK_FOR_IT = (
+    "not asked: read only when the certificate log is asked for (it also holds expired "
+    "certificates)"
+)
+
+
 async def _off(ctx: Context, provider: Provider) -> tuple[list[Row], CtProvider, Observed]:
     asked = f"certificate transparency, {provider.name}: GET {provider.page(ctx.domain)}"
-    gap = Gap(
-        asked, "not asked: read only with --ct (it also holds expired certificates)", GapKind.OFF
-    )
+    # Every front end shows this, so it names the option, not one front end's switch for it.
+    gap = Gap(asked, _ASK_FOR_IT, GapKind.OFF)
     return [], CtProvider(provider.name), Observed(gaps=(gap,))
 
 

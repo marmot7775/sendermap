@@ -216,9 +216,10 @@ Asked: "Who sends mail as example.com?" The map:
 ```
 story: "No sending service shows in DNS for example.com: a null MX that says it accepts no
   mail, no sender in SPF, and a wildcard that answers every DKIM name. Not checked: the
-  crt.sh certificate log (read only with --ct)."
+  crt.sh certificate log (read only when asked for)."
 services: []
-gaps: certificate transparency, crt.sh: not asked: read only with --ct
+gaps: certificate transparency, crt.sh: not asked: read only when the certificate log is
+  asked for
 ```
 
 A good answer:

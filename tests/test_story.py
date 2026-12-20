@@ -78,7 +78,7 @@ def every_sentence() -> SenderMap:
             Gap(
                 "sending subdomains", "not searched: subdomain checks were turned off", GapKind.OFF
             ),
-            Gap("the website", "not read: web checks were turned off (--no-web)", GapKind.OFF),
+            Gap("the website", "not read: web checks were turned off", GapKind.OFF),
         ),
     )
 
@@ -184,8 +184,8 @@ def test_the_last_sentence_is_one_clause_per_kind_counted_in_plain_words() -> No
     ) == (
         "Not checked: the website (turned off), DKIM selectors past the first 27 on five "
         "subdomains and one that could not be read, network owners for 12 of 36 ranges, six "
-        "subdomains whose DNS failed to answer, and the crt.sh certificate log (read only with "
-        "--ct)."
+        "subdomains whose DNS failed to answer, and the crt.sh certificate log (read only when "
+        "asked for)."
     )
 
 
@@ -371,7 +371,8 @@ def check(mapped: SenderMap) -> None:
     assert paragraph.count("Not checked:") == (1 if mapped.gaps else 0)
     last = paragraph.partition("Not checked: ")[2]
     assert "://" not in last and "((" not in last and not re.search(r"\([^()]*\(", last)
-    assert set(re.findall(r"--[\w-]+", last)) <= {"--ct"}
+    # Every front end reads this sentence, so it names no command line flag.
+    assert not re.findall(r"--[\w-]+", last)
     assert not any(g.happened in last for g in mapped.gaps)
     # The counts in the last sentence are the map's own.
     if budget := [g for g in mapped.gaps if g.kind is GapKind.DKIM and g.cap]:

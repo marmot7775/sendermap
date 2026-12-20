@@ -514,7 +514,8 @@ map and left out when they are absent:
    `count` and `cap`, the detail left to the Not checked section below the map: "Not checked:
    the website (turned off), DKIM selectors past the first 27 on five subdomains, network owners
    for 12 of 36 ranges, six subdomains whose lookups failed, and the crt.sh certificate log (read
-   only with --ct)." The website comes first, then the kinds in a fixed order (page, DKIM,
+   only when asked for)." Gaps name the option, never one front end's switch for it (--ct on
+   the command line, certificate_log over MCP), since every front end shows them. The website comes first, then the kinds in a fixed order (page, DKIM,
    networks, subdomains, SPF, MX, published ranges, labels, reports, tokens, MTA-STS, certificate
    logs), then the other checks turned off. Caps and failures of one kind fold into one clause
    ("DKIM selectors past the first 27 on five subdomains and one that could not be read"). No

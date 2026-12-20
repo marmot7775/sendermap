@@ -1032,14 +1032,14 @@
  "gaps": [
   {
    "asked": "the website",
-   "happened": "not read: web checks were turned off (--no-web)",
+   "happened": "not read: web checks were turned off",
    "kind": "off",
    "count": 0,
    "cap": 0
   },
   {
    "asked": "certificate transparency, crt.sh: GET https://crt.sh/?q=%25.cognifit.com&output=json",
-   "happened": "not asked: read only with --ct (it also holds expired certificates)",
+   "happened": "not asked: read only when the certificate log is asked for (it also holds expired certificates)",
    "kind": "off",
    "count": 0,
    "cap": 0
@@ -1307,5 +1307,5 @@
    ]
   }
  ],
- "story": "The map shows one risk: SPF at cognifit.com includes ses.amazonaws.com, which publishes no SPF record. Google Workspace receives the domain's mail and has a DKIM key in place to sign it. Four other services are set up to send as the domain: two transactional (Amazon SES, SendGrid), one marketing (Mailchimp), one support and CRM (Salesforce); one more is likely from a DKIM key name alone (Resend). One service shows an account and nothing set up to send (Microsoft 365). Not checked: the website (turned off) and the crt.sh certificate log (read only with --ct)."
+ "story": "The map shows one risk: SPF at cognifit.com includes ses.amazonaws.com, which publishes no SPF record. Google Workspace receives the domain's mail and has a DKIM key in place to sign it. Four other services are set up to send as the domain: two transactional (Amazon SES, SendGrid), one marketing (Mailchimp), one support and CRM (Salesforce); one more is likely from a DKIM key name alone (Resend). One service shows an account and nothing set up to send (Microsoft 365). Not checked: the website (turned off) and the crt.sh certificate log (read only when asked for)."
 }
