@@ -9,7 +9,9 @@ The publish workflow builds from the tag, takes that section as the release note
 PyPI, makes the GitHub release and lists the version in the MCP registry; a tag with no section
 fails before anything is published.
 
-## 0.1.19
+## Unreleased
+
+## 0.1.19 (2026-12-20)
 
 - DMARC report addresses for a name with no DMARC record of its own come from the record the DNS
   tree walk finds (RFC 9989 section 4.10): the organizational domain's, or the public suffix
