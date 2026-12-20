@@ -65,10 +65,14 @@ that supports it, so you can check it yourself.
 
 - **SPF** is walked as a tree, crediting only links that actually authorize senders.
 - **DKIM** keys are found by scanning the names services use, and credited by where they point.
-  A plain name many hosts use, such as `s1`, credits its service (Klaviyo) only where the
-  domain's SPF, MX or an NS delegation already shows that service.
+  A plain name many hosts use, such as `s1`, credits its service (SendGrid or Klaviyo) only
+  where the domain's SPF, MX or an NS delegation already shows that service.
 - **Raw IP ranges** in SPF are named by matching them against the ranges each service publishes,
   then by who owns the network.
+- **Report addresses** come from the DMARC and TLS-RPT records. A name with no DMARC record of its
+  own takes the record the DNS tree walk finds above it (RFC 9989 section 4.10), and the map says
+  where. An address outside the domain is credited only when its domain authorizes it (RFC 9990
+  section 4).
 - **Sending subdomains** come from the names services ask for and from certificate logs. A
   subdomain delegated by NS to a service's nameservers, as Klaviyo and Salesforce Marketing
   Cloud set up, counts as that service's.

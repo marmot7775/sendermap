@@ -23,5 +23,5 @@ How this was checked
     CNAME labels: bounce, bounces, em, email, mail, send, mta, rp, pm-bounces, links, link, click,  
     track, tracking, url, go, autodiscover, cf-bounce, eversrv, fwdkim1, bnc3, bounces.cloud.em,    
     bounces.cloud2.em, outbound.intercom, atlassian-bounces                                         
-  Not run: certificate transparency, crt.sh. Read only with --ct (it also holds expired             
-  certificates).                                                                                    
+  Not run: certificate transparency, crt.sh. Read only when the certificate log is asked for (it    
+  also holds expired certificates).                                                                 

@@ -1,5 +1,6 @@
-"""Backed only selectors: a plain name such as s1 credits its vendor (Klaviyo) only where the
-domain's SPF, MX or an NS delegation already shows that vendor, and names nobody otherwise."""
+"""Backed only selectors: a plain name such as s1 credits one of its vendors (SendGrid or Klaviyo)
+only where the domain's SPF, MX or an NS delegation already shows that vendor, and names nobody
+otherwise."""
 
 import copy
 import json
@@ -23,21 +24,25 @@ C = catalog.load()
 GOOGLE_DATED = ("20161025", "20210112", "20221208", "20230601")
 
 
-def test_s1_and_s2_are_klaviyos_backed_only_names_with_a_proof() -> None:
+def test_s1_and_s2_are_backed_only_names_of_sendgrid_and_klaviyo_with_a_proof_each() -> None:
     assert C.backed_only_selectors == {
-        "s1": "Klaviyo",
-        "s2": "Klaviyo",
-        "mailing": "Optimizely Campaign",
-        **dict.fromkeys(GOOGLE_DATED, "Google Workspace"),
+        "s1": ("Klaviyo", "SendGrid"),
+        "s2": ("Klaviyo", "SendGrid"),
+        "mailing": ("Optimizely Campaign",),
+        **dict.fromkeys(GOOGLE_DATED, ("Google Workspace",)),
     }
-    assert C.backed_only_proofs["s2"].record == "s2._domainkey.klaviyo.com"
+    # Klaviyo's proof is a customer's sending subdomain delegated to Klaviyo, not klaviyo.com.
+    assert C.backed_only_proofs[("s2", "Klaviyo")].record == "s2._domainkey.send.mejuri.com"
+    assert C.backed_only_proofs[("s1", "SendGrid")].record == "s1._domainkey.etsy.com"
     assert C.backs("Klaviyo") >= {"s1", "s2", "kl", "kl1", "kl2"}
-    assert not C.backs("SendGrid") & {"s1", "s2"}  # still on SendGrid's list, backed by nobody
-    assert {"s1", "s2"} <= C.selectors_of("SendGrid")
+    assert C.backs("SendGrid") >= {"s1", "s2", "smtpapi", "sendgrid"}
+    assert not C.backs("Mailgun") & {"s1", "s2"}
 
 
 def test_mailing_is_optimizely_campaigns_backed_only_name() -> None:
-    assert C.backed_only_proofs["mailing"].record == "mailing._domainkey.galeria.de"
+    assert C.backed_only_proofs[("mailing", "Optimizely Campaign")].record == (
+        "mailing._domainkey.galeria.de"
+    )
     assert "mailing" in C.backs("Optimizely Campaign")
     assert "mailing" not in C.probe_selectors  # asked only where Optimizely is shown
 
@@ -53,14 +58,17 @@ def test_googles_dated_names_credit_google_only_where_google_is_shown() -> None:
 def test_the_proofs_tool_rechecks_each_backed_only_proof() -> None:
     items = [i for i in load_tool().load() if i.field == "selectors" and i.pattern in ("s1", "s2")]
     assert [(i.vendor, i.shown, i.proof.record) for i in items] == [
-        ("Klaviyo", "s1", "s1._domainkey.klaviyo.com"),
-        ("Klaviyo", "s2", "s2._domainkey.klaviyo.com"),
+        ("Klaviyo", "s1", "s1._domainkey.send.mejuri.com"),
+        ("SendGrid", "s1", "s1._domainkey.etsy.com"),
+        ("Klaviyo", "s2", "s2._domainkey.send.mejuri.com"),
+        ("SendGrid", "s2", "s2._domainkey.etsy.com"),
     ]
 
 
 def test_the_rule_order_in_dkim_key() -> None:
     assert C.dkim_key("s1", (), backed="Klaviyo") == "Klaviyo"
-    assert C.dkim_key("s1", (), backed="SendGrid") is None
+    assert C.dkim_key("s1", (), backed="SendGrid") == "SendGrid"
+    assert C.dkim_key("s1", (), backed="Mailgun") is None
     assert C.dkim_key("s1", (), backed=None) is None
     # A CNAME still decides first: SendGrid's own zone is SendGrid's key.
     assert C.dkim_key("s1", ("s1.domainkey.u1.wl1.sendgrid.net",), backed=None) == "SendGrid"
@@ -68,7 +76,7 @@ def test_the_rule_order_in_dkim_key() -> None:
     assert C.dkim_key("selector1", (), backed="Microsoft 365") is None
 
 
-def with_rule(entry: dict[str, Any]) -> dict[str, Any]:
+def with_rule(entry: Any) -> dict[str, Any]:
     raw: dict[str, Any] = copy.deepcopy(SHIPPED)
     raw["rules"]["backed_only_selectors"] = {"s1": entry}
     return raw
@@ -81,13 +89,14 @@ PROOF = {"domain": "klaviyo.com", "record": "s1._domainkey.klaviyo.com", "date":
     ("entry", "message"),
     [
         ({"vendor": "Nobody", "proof": PROOF}, "not in the file"),
+        ([{"vendor": "Klaviyo", "proof": PROOF}, {"vendor": "Klaviyo", "proof": PROOF}], "twice"),
         ({"vendor": "Klaviyo"}, "no proof"),
         ({"vendor": "Klaviyo", "proof": {**PROOF, "record": "s2._domainkey.klaviyo.com"}}, "not"),
         ({"vendor": "Klaviyo", "proof": {**PROOF, "date": "11 Oct"}}, "YYYY-MM-DD"),
     ],
 )
 def test_a_backed_only_name_without_its_vendor_or_proof_is_refused(
-    entry: dict[str, Any], message: str
+    entry: Any, message: str
 ) -> None:
     with pytest.raises(ValueError, match=message):
         catalog.build(with_rule(entry))
@@ -117,12 +126,12 @@ async def test_s1_where_spf_shows_klaviyo_is_klaviyos_with_the_spf_claim_as_supp
     assert key.supporting == (spf,)
 
 
-async def test_s1_where_only_sendgrid_shows_credits_nobody_and_is_listed_unattributed(
+async def test_s1_where_only_mailgun_shows_credits_nobody_and_is_listed_unattributed(
     offline: httpx.AsyncClient,
 ) -> None:
     zone = (
         Zone()
-        .add("acme.test", "TXT", "v=spf1 include:sendgrid.net -all")
+        .add("acme.test", "TXT", "v=spf1 include:mailgun.org -all")
         .add("s1._domainkey.acme.test", "TXT", KEY_2048)
     )
     result = await map_domain(

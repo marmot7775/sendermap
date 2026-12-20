@@ -11,6 +11,31 @@ fails before anything is published.
 
 ## Unreleased
 
+- DMARC report addresses for a name with no DMARC record of its own come from the record the DNS
+  tree walk finds (RFC 9989 section 4.10): the organizational domain's, or the public suffix
+  domain's when that has none. They are credited with that record as evidence, the external
+  destination check is asked for the name the record came from (RFC 9990 section 4), and a note
+  says where the record came from.
+- Amazon WorkMail is found by MX. It receives on Amazon SES's inbound hosts, so an MX at
+  `inbound-smtp.<region>.amazonaws.com` with WorkMail's autodiscover CNAME at the same name is
+  WorkMail's mailbox; without it the MX stays Amazon SES's.
+- GoDaddy Professional Email is credited by its documented MX hosts, `smtp` and `mailstore1`
+  under secureserver.net, re-proved on a customer domain. GoDaddy's email marketing bounce hosts
+  under `em.secureserver.net` are its marketing product's.
+- `s1` and `s2` credit SendGrid where the domain shows SendGrid, as they credit Klaviyo where it
+  shows Klaviyo. Klaviyo's proof is now a customer's sending subdomain delegated to Klaviyo.
+- IONOS's network AS8560 is a hosting network, so it is named as a cloud and credits nobody. IONOS
+  mail is still found by its MX hosts, SPF include and DKIM.
+- Twelve subprocessor-name proofs now cite another company's subprocessor page instead of a
+  homepage, and a test holds the rest to that as they are re-proved.
+- Gaps name the option that was off ("read only when the certificate log is asked for"), not a
+  command line flag the website and MCP do not have.
+- The claimed lines use the same status words as the rest of the view ("Receives your mail"),
+  where they said the tier name; the JSON keeps the tier names.
+- The site takes a pasted URL up to 2048 characters and judges the host as the command line does,
+  and every refusal's `detail` is a sentence.
+- Over MCP, a claimed item with commas is split into names, as on the command line and the API.
+
 ## 0.1.18 (2026-12-14)
 
 - A public suffix such as `co.uk` or `gov.uk` is refused as not a domain, as `com` already

@@ -63,3 +63,10 @@ def names(claimed: Iterable[str]) -> list[str]:
 def split(text: str) -> list[str]:
     """A comma separated list of names, as the command line and the API take it."""
     return names(text.split(","))
+
+
+def split_each(items: Iterable[str]) -> list[str]:
+    """Each item split on commas, as MCP takes its list: an agent filling the list from a
+    sentence often passes one comma separated string. A name with a comma in it goes in a
+    --claimed-file line, which is not split."""
+    return names(name for item in items for name in item.split(","))

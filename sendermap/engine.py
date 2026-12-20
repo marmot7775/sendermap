@@ -25,7 +25,7 @@ from . import setup as setup_module
 from . import story as story_module
 from . import suffixes
 from .dns import Lookups, Remembering, Resolver, Status, SystemResolver
-from .infer import backed_selectors, services
+from .infer import backed_selectors, received_through, services
 from .model import (
     Claim,
     CtStatus,
@@ -176,6 +176,8 @@ async def map_domain(
         observed = sum((keys, owned, *(found for found, _ in under)), apex) + logged
         partial = [p for p in (_partial(domain, tree, owned), *(p for _, p in under)) if p]
         observed += await _evaluated(ctx, partial, observed, say)
+        moved = received_through(observed.claims, ctx.catalog, domain)
+        observed = replace(observed, claims=moved)
         checked = observed.checked_by_name()
         absences = tuple(dict.fromkeys(observed.absences))
         gaps = tuple(dict.fromkeys(observed.gaps))
@@ -358,10 +360,10 @@ def _sorted(findings: tuple[Finding, ...]) -> tuple[Finding, ...]:
     return tuple(sorted(dict.fromkeys(findings), key=lambda f: order.index(f.severity)))
 
 
-_NO_WEB = Gap("the website", "not read: web checks were turned off (--no-web)", GapKind.OFF)
+_NO_WEB = Gap("the website", "not read: web checks were turned off", GapKind.OFF)
 _NO_SUBDOMAINS = Gap(
     "sending subdomains",
-    "not searched: subdomain checks were turned off (--no-subdomains)",
+    "not searched: subdomain checks were turned off",
     GapKind.OFF,
 )
 

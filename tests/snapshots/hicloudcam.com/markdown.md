@@ -77,5 +77,5 @@ Checked 2026-11-14 06:40 UTC: 233 DNS lookups in 0.0 s over Google DNS over HTTP
 
 Not run:
 
-- the website. Web checks were turned off (--no-web).
-- certificate transparency, crt.sh. Read only with --ct (it also holds expired certificates).
+- the website. Web checks were turned off.
+- certificate transparency, crt.sh. Read only when the certificate log is asked for (it also holds expired certificates).

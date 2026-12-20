@@ -354,7 +354,8 @@ class OffView:
     how: str
 
     def __str__(self) -> str:
-        """ "certificate transparency, crt.sh. Read only with --ct (...)."": the check, then how
+        """ "certificate transparency, crt.sh. Read only when the certificate log is asked for
+        (...)."": the check, then how
         to run it as a sentence of its own."""
         return f"{self.check}. {self.how[:1].upper()}{self.how[1:]}."
 
@@ -940,7 +941,8 @@ def _shared_parent(names: Iterable[str]) -> str:
 
 def claimed_parts(reconciliation: Reconciliation) -> list[tuple[str, list[str]]]:
     """(heading, lines) for each of the four parts, every part shown, "none" when empty:
-    "Microsoft 365, In use (claimed as "Office 365")", "Shopify, Configured", "Klaviyo", and
+    "Microsoft 365, Receives your mail (claimed as "Office 365")", "Shopify, Set up to send",
+    "Klaviyo", and
     an unknown name as the client wrote it."""
     parts: list[tuple[str, list[str]]] = []
     for key, heading in CLAIMED_PARTS:
@@ -953,7 +955,8 @@ def claimed_parts(reconciliation: Reconciliation) -> list[tuple[str, list[str]]]
 def _reconciled(item: Reconciled, part: str) -> str:
     line = item.service
     if part != "unfound":
-        line += f", {item.tier}" if item.tier else ", receives reports only"
+        # The glance's status words; the tier names stay in the JSON.
+        line += f", {STATUS.get(item.tier, item.tier)}" if item.tier else ", receives reports only"
     if [item.service] != list(item.claimed_as) and item.claimed_as:
         line += f" (claimed as {', '.join(f'"{text}"' for text in item.claimed_as)})"
     return line

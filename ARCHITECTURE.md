@@ -239,8 +239,9 @@ These live in `catalog.py` and the sources, and each has a test.
   longest pattern wins: `u161779.wl030.sendgrid.net` is Klaviyo, not SendGrid.
 - A DKIM key belongs to a service by CNAME first. `selector1` and `selector2` name nobody
   without the Microsoft CNAME. Next, a backed only selector (`rules.backed_only_selectors`, each
-  with a proof: `s1` and `s2` for Klaviyo, `mailing` for Optimizely Campaign) credits its one vendor only when SPF, MX or an NS
-  delegation already shows that vendor, and nobody otherwise. Next, a selector on the list of a
+  with a proof per vendor: `s1` and `s2` for SendGrid and Klaviyo, `mailing` for Optimizely
+  Campaign) credits the one of its vendors that SPF, MX or an NS delegation already shows, and
+  nobody otherwise. Next, a selector on the list of a
   service that SPF, MX or an NS delegation already shows is that service's. Last, the name table, except for generic names (`default`, `mail`,
   any two-letter name not explicitly allowed).
 - The SPF lookup count follows receivers: an include met twice adds the lookups of everything
@@ -261,6 +262,13 @@ These live in `catalog.py` and the sources, and each has a test.
   name at `_domainkey.send.<domain>` while serving `s1` and `s2` below it as CNAMEs into its own
   SendGrid account, so the triage below asks only the names the delegation backs; `s1` and `s2`
   are among them as Klaviyo's backed only names, so those keys are read.
+- A mailbox service can receive through another service's MX hosts: Amazon WorkMail uses
+  Amazon SES's `inbound-smtp.<region>.amazonaws.com` (`rules.received_through`, proved by the
+  WorkMail docs page that lists them). Such an MX claim stays Amazon SES's unless WorkMail's
+  autodiscover CNAME is at the same name, which moves it to WorkMail with the CNAME as support.
+- A network is credited to a service only when the service owns it for mail. A hosting network
+  that also carries customers' own servers (IONOS's AS8560, Hetzner, OVH) is a cloud in
+  `rules.cloud_networks`, named in the map and credited to nobody.
 - A wildcard answers every name, so DKIM probes and label CNAMEs first ask a fixed name nobody
   publishes (`sendermap-wildcard-check`). A wildcard DKIM key ends the DKIM scan at that name
   with a note; a label CNAME that matches the wildcard target is ignored.
@@ -514,7 +522,8 @@ map and left out when they are absent:
    `count` and `cap`, the detail left to the Not checked section below the map: "Not checked:
    the website (turned off), DKIM selectors past the first 27 on five subdomains, network owners
    for 12 of 36 ranges, six subdomains whose lookups failed, and the crt.sh certificate log (read
-   only with --ct)." The website comes first, then the kinds in a fixed order (page, DKIM,
+   only when asked for)." Gaps name the option, never one front end's switch for it (--ct on
+   the command line, certificate_log over MCP), since every front end shows them. The website comes first, then the kinds in a fixed order (page, DKIM,
    networks, subdomains, SPF, MX, published ranges, labels, reports, tokens, MTA-STS, certificate
    logs), then the other checks turned off. Caps and failures of one kind fold into one clause
    ("DKIM selectors past the first 27 on five subdomains and one that could not be read"). No

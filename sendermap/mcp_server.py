@@ -28,7 +28,7 @@ from pydantic import Field
 from . import __version__, catalog, schema
 from .engine import NotADomainError, Progress, clean_domain, map_domain, unreadable
 from .model import SenderMap
-from .reconcile import names, with_claimed
+from .reconcile import split_each, with_claimed
 from .render import claimed_parts
 from .render.view import view
 from .sources.ct import default_cache
@@ -127,7 +127,13 @@ def create(build: Build = local) -> FastMCP:
         *,
         ctx: Context,
         claimed: Annotated[
-            list[str], Field(description="Service names the domain's owner says they use.")
+            list[str],
+            Field(
+                description=(
+                    "Service names the domain's owner says they use. Commas separate names, "
+                    "as on the command line."
+                )
+            ),
         ] = [],  # noqa: B006 (pydantic copies the default)
         website: Annotated[
             bool, Field(description="Read the homepage and subprocessor page.")
@@ -159,7 +165,7 @@ def create(build: Build = local) -> FastMCP:
         built = await build(cleaned, options, progress)
         if why := unreadable(built):
             raise ToolError(f"No map: {cleaned}'s own records could not be read ({why}).")
-        result = with_claimed(built, names(claimed), catalog.load())
+        result = with_claimed(built, split_each(claimed), catalog.load())
         data = structured(result, detail)
         if errors := sorted(e.message for e in _validator().iter_errors(data)):
             raise ToolError(f"The map broke the sendermap/1 schema: {errors[0]}")

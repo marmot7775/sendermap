@@ -119,6 +119,18 @@ class HostTable:
 
 
 @dataclass(frozen=True, slots=True)
+class ReceivedThrough:
+    """A mailbox service that receives through another service's MX hosts (Amazon WorkMail
+    through Amazon SES's inbound hosts). An MX claim for `through` at one of `mx` is the
+    vendor's where the vendor's own autodiscover CNAME is at the same name."""
+
+    vendor: str
+    through: str
+    mx: tuple[str, ...]
+    proof: Proof
+
+
+@dataclass(frozen=True, slots=True)
 class Catalog:
     services: dict[str, dict[str, Any]]
     patterns: tuple[Pattern, ...]
@@ -148,9 +160,12 @@ class Catalog:
     names: dict[str, str] = field(default_factory=dict)
     # The one address each service with a sending_ip sends from, in file order.
     sending_ips: dict[str, str] = field(default_factory=dict)
-    # Selector names that credit their vendor only where something else already shows it.
-    backed_only_selectors: dict[str, str] = field(default_factory=dict)
-    backed_only_proofs: dict[str, Proof] = field(default_factory=dict)
+    # Selector names that credit a vendor of theirs only where something else already shows
+    # that vendor, and the proof for each (name, vendor).
+    backed_only_selectors: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    backed_only_proofs: dict[tuple[str, str], Proof] = field(default_factory=dict)
+    # Mailbox services that receive through another service's MX hosts.
+    received_through: tuple[ReceivedThrough, ...] = ()
 
     # ------------------------------------------------------------ lookups by record
 
@@ -190,9 +205,9 @@ class Catalog:
         1. A CNAME into the service's zone, always: the service hosts the key.
         2. selector1 and selector2 name nobody without that CNAME (Microsoft 365 publishes them
            only as aliases into its own zone).
-        3. A backed only name credits its vendor only when backed names that same vendor, and
-           names nobody otherwise. s1 and s2 are plain names many hosts use, so Klaviyo earns
-           them only where SPF, MX or an NS delegation already shows Klaviyo.
+        3. A backed only name credits one of its vendors only when backed names that vendor,
+           and names nobody otherwise. s1 and s2 are plain names many hosts use, so SendGrid or
+           Klaviyo earns them only where SPF, MX or an NS delegation already shows it.
         4. backed: a service the domain's SPF or MX already shows, whose selector list has this
            name. k1 on a Mailgun domain is Mailgun, not Mailchimp.
         5. The name table, unless the name is generic.
@@ -202,8 +217,8 @@ class Catalog:
         name = selector.lower()
         if name in self.cname_only_selectors:
             return None
-        if owner := self.backed_only_selectors.get(name):
-            return owner if backed == owner else None
+        if owners := self.backed_only_selectors.get(name):
+            return backed if backed in owners else None
         if backed:
             return backed
         if self.is_generic(name):
@@ -257,8 +272,8 @@ class Catalog:
 
     def backs(self, service: str) -> frozenset[str]:
         """The selector names a claim for `service` backs: its own list, less any backed only
-        name another vendor owns, plus the backed only names it owns."""
-        own = {n for n, v in self.backed_only_selectors.items() if v == service}
+        name it is not a vendor of, plus the backed only names it is a vendor of."""
+        own = {n for n, vs in self.backed_only_selectors.items() if service in vs}
         listed = {n for n in self.selectors_of(service) if n not in self.backed_only_selectors}
         return frozenset(listed | own)
 
@@ -394,8 +409,11 @@ def build(raw: dict[str, Any]) -> Catalog:
         },
         names=_names(raw["vendors"]),
         sending_ips=_sending_ips(services),
-        backed_only_selectors={n: v for n, (v, _) in backed_only.items()},
-        backed_only_proofs={n: proof for n, (_, proof) in backed_only.items()},
+        backed_only_selectors={n: tuple(vs) for n, vs in backed_only.items()},
+        backed_only_proofs={
+            (n, v): proof for n, vs in backed_only.items() for v, proof in vs.items()
+        },
+        received_through=_received_through(rules.get("received_through", {}), tables),
     )
 
 
@@ -436,25 +454,51 @@ def _names(vendors: dict[str, Any]) -> dict[str, str]:
 
 def _backed_only(
     raw: dict[str, Any], vendors: dict[str, Any], rules: dict[str, Any]
-) -> dict[str, tuple[str, Proof]]:
-    """{selector: (vendor, proof)} for the backed only names. ValueError for a vendor not in
-    the file, a name also cname only, or a proof that is not a key at that name."""
-    found: dict[str, tuple[str, Proof]] = {}
-    for name, entry in raw.items():
+) -> dict[str, dict[str, Proof]]:
+    """{selector: {vendor: proof}} for the backed only names. Each name takes one entry or a
+    list of them, one per vendor. ValueError for a vendor not in the file or named twice, a
+    name also cname only, or a proof that is not a key at that name."""
+    found: dict[str, dict[str, Proof]] = {}
+    for name, entries in raw.items():
         where = f"backed only selector {name}"
-        vendor = entry.get("vendor")
-        if vendor not in vendors:
-            raise ValueError(f"{where}: vendor {vendor!r} is not in the file")
         if name.lower() != name or name in rules["cname_only_selectors"]:
             raise ValueError(f"{where}: not a lowercase name outside cname_only_selectors")
-        if not entry.get("proof"):
-            raise ValueError(f"{where}: no proof")
+        found[name] = {}
+        for entry in entries if isinstance(entries, list) else [entries]:
+            vendor = entry.get("vendor")
+            if vendor not in vendors or vendor in found[name]:
+                raise ValueError(f"{where}: vendor {vendor!r} is not in the file or named twice")
+            found[name][vendor] = _backed_only_proof(where, name, entry)
+    return found
+
+
+def _backed_only_proof(where: str, name: str, entry: dict[str, Any]) -> Proof:
+    """The proof of one backed only entry: a key at <name>._domainkey of the proof's domain."""
+    if not entry.get("proof"):
+        raise ValueError(f"{where}: no proof")
+    proof = proofs.parse(entry["proof"])
+    proofs.check(where, proof)
+    if proofs.normalise(proof.record) != f"{name}._domainkey.{proofs.normalise(proof.domain)}":
+        raise ValueError(f"{where}: proof record {proof.record!r} is not {name}._domainkey")
+    return proof
+
+
+def _received_through(
+    raw: dict[str, Any], tables: dict[str, HostTable]
+) -> tuple[ReceivedThrough, ...]:
+    """The received_through rules. ValueError for an MX host that is not the `through`
+    service's own pattern, or a proof that is not an https page."""
+    found: list[ReceivedThrough] = []
+    for vendor, entry in raw.items():
+        where = f"received_through {vendor}"
+        hosts = tuple(norm(h) for h in entry["mx"])
+        if any(tables["mx"].patterns.get(h) != entry["through"] for h in hosts):
+            raise ValueError(f"{where}: every mx host must be an mx pattern of {entry['through']}")
         proof = proofs.parse(entry["proof"])
         proofs.check(where, proof)
-        if proofs.normalise(proof.record) != f"{name}._domainkey.{proofs.normalise(proof.domain)}":
-            raise ValueError(f"{where}: proof record {proof.record!r} is not {name}._domainkey")
-        found[name] = (vendor, proof)
-    return found
+        proofs.check_record(where, "setup", proof)
+        found.append(ReceivedThrough(vendor, entry["through"], hosts, proof))
+    return tuple(found)
 
 
 def _sending_ips(services: dict[str, dict[str, Any]]) -> dict[str, str]:

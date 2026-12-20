@@ -28,6 +28,7 @@ from importlib import resources
 
 import httpx
 from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import (
     FileResponse,
     HTMLResponse,
@@ -51,6 +52,9 @@ MAX_RUNNING = 6
 REQUESTS_PER_MINUTE = 12
 DOMAIN_BUILDS_PER_MINUTE = 4  # fresh maps of one target domain, from every visitor together
 MCP_HOSTS = "SENDERMAP_MCP_HOSTS"
+# What d may be as pasted, before clean_domain takes the host from it: a URL or an address with a
+# short host can be long. The host's own 253 character limit is clean_domain's to judge.
+MAX_INPUT = 2048
 STATIC = resources.files(__package__).joinpath("static")
 
 
@@ -96,6 +100,15 @@ async def _limited(_: Request, e: LimitReachedError) -> JSONResponse:
     return JSONResponse({"detail": str(e)}, status_code=429)
 
 
+@app.exception_handler(RequestValidationError)
+async def _invalid(_: Request, e: RequestValidationError) -> JSONResponse:
+    """A missing or oversized parameter, said in words like every other refusal, so the page can
+    show it."""
+    first = e.errors()[0] if e.errors() else {}
+    where = ".".join(str(part) for part in first.get("loc", ())[1:]) or "the request"
+    return JSONResponse({"detail": f"{where}: {first.get('msg', 'not valid')}."}, status_code=422)
+
+
 @app.exception_handler(UnreadableError)
 async def _unreadable(_: Request, e: UnreadableError) -> JSONResponse:
     return JSONResponse({"detail": str(e)}, status_code=503)
@@ -132,13 +145,15 @@ async def health() -> dict[str, str]:
     return {"status": "ok", "version": __version__}
 
 
+# The domain as typed or pasted: a domain, a URL or an email address.
+DOMAIN_INPUT = Query(..., max_length=MAX_INPUT)
 # The services the domain's owner says they use, comma separated: the map's reconciliation.
 CLAIMED = Query("", max_length=2000)
 
 
 @app.get("/api/map")
 async def get_map(
-    request: Request, d: str = Query(..., max_length=253), claimed: str = CLAIMED
+    request: Request, d: str = DOMAIN_INPUT, claimed: str = CLAIMED
 ) -> dict[str, object]:
     domain = _domain(d)
     _limit(request)
@@ -146,18 +161,14 @@ async def get_map(
 
 
 @app.get("/api/map.md", response_class=PlainTextResponse)
-async def get_markdown(
-    request: Request, d: str = Query(..., max_length=253), claimed: str = CLAIMED
-) -> str:
+async def get_markdown(request: Request, d: str = DOMAIN_INPUT, claimed: str = CLAIMED) -> str:
     domain = _domain(d)
     _limit(request)
     return markdown.render(await _map(domain, _ignore, claimed))
 
 
 @app.get("/api/map.html", response_class=HTMLResponse)
-async def get_html(
-    request: Request, d: str = Query(..., max_length=253), claimed: str = CLAIMED
-) -> HTMLResponse:
+async def get_html(request: Request, d: str = DOMAIN_INPUT, claimed: str = CLAIMED) -> HTMLResponse:
     """The map as the HTML fragment the page shows: the stream's fallback, and the rendered
     view for anyone who wants it."""
     domain = _domain(d)
@@ -167,7 +178,7 @@ async def get_html(
 
 @app.get("/api/map/stream")
 async def stream(
-    request: Request, d: str = Query(..., max_length=253), claimed: str = CLAIMED
+    request: Request, d: str = DOMAIN_INPUT, claimed: str = CLAIMED
 ) -> StreamingResponse:
     """Server-sent events: `progress` lines while the map builds, then one `map` event that
     carries the map and the HTML fragment the page shows."""

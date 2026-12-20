@@ -120,6 +120,24 @@ async def test_the_map_event_carries_the_map_and_its_html(cached: SenderMap) -> 
     assert done["html"] == html.html(cached)
 
 
+async def test_a_long_pasted_url_maps_and_every_refusal_says_why_in_words(
+    cached: SenderMap,
+) -> None:
+    # The host decides, as on the command line and over MCP, not the length of what was pasted.
+    pasted = f"https://{DOMAIN}/campaign?utm_source=" + "x" * 400
+    async with client() as c:
+        reply = await c.get("/api/map.html", params={"d": pasted})
+        assert reply.status_code == 200
+        assert reply.text == html.html(cached)
+        for bad in ("a" * 254, "x" * (site.MAX_INPUT + 1)):
+            refused = await c.get("/api/map", params={"d": bad})
+            assert refused.status_code == 422
+            assert isinstance(refused.json()["detail"], str)
+        missing = await c.get("/api/map")
+        assert missing.status_code == 422
+        assert isinstance(missing.json()["detail"], str)
+
+
 async def test_the_fragment_is_served_as_html_with_the_apis_limits(cached: SenderMap) -> None:
     async with client() as c:
         reply = await c.get("/api/map.html", params={"d": DOMAIN})

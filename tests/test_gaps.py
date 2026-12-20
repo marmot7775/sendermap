@@ -178,3 +178,14 @@ async def test_turning_a_check_off_is_a_gap(
     assert expected <= named
     if use_web:
         assert "the website" not in {g.asked for g in result.gaps}
+
+
+async def test_a_check_turned_off_names_no_command_line_flag() -> None:
+    # The website and MCP show the same gaps, and neither has --no-web, --no-subdomains or --ct.
+    zone = Zone({("acme.test", "TXT"): ["v=spf1 -all"]})
+    result = await map_domain(
+        "acme.test", checked_at=CHECKED, resolver=zone, use_web=False, use_subdomains=False
+    )
+    off = [g.happened for g in result.gaps]
+    assert len(off) == 2  # the crt.sh gap is held to the same rule in test_ct.py
+    assert not [text for text in off if "--" in text]

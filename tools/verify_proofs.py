@@ -22,7 +22,8 @@ what is published there now. What counts as found depends on the kind of pattern
 - a website host: the page at the URL loads a script or stylesheet from the pattern's host;
 - a subprocessor name: the page at the URL has the name as a whole word in its text;
 - a setup item: the vendor's documentation page at the URL contains every value the item names
-  (an item that names none needs only the page).
+  (an item that names none needs only the page); a received_through rule is checked the same
+  way, its page holding every MX host it names.
 
 Anything else at the name, such as a wildcard SPF record where a key should be, is not found. A
 lookup or request that fails, or a page that answers with anything but 200, 404 or 410, is could
@@ -397,10 +398,14 @@ def load() -> list[Item]:
     loaded = catalog.load()
     setups = tuple(rule for rules in loaded.setups.values() for rule in rules)
     backed_only = [
-        Item(loaded.backed_only_selectors[name], "selectors", name, proof)
-        for name, proof in loaded.backed_only_proofs.items()
+        Item(vendor, "selectors", name, proof)
+        for (name, vendor), proof in loaded.backed_only_proofs.items()
     ]
-    return items(loaded.rules, loaded.patterns, setups) + backed_only
+    # A received_through rule is checked as a setup item: its docs page names every MX host.
+    shared = [
+        Item(r.vendor, "setup", " ".join(r.mx), r.proof, "mx") for r in loaded.received_through
+    ]
+    return items(loaded.rules, loaded.patterns, setups) + backed_only + shared
 
 
 async def main(argv: list[str] | None = None, http: httpx.AsyncClient | None = None) -> int:

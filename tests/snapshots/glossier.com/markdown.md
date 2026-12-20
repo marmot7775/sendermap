@@ -161,5 +161,5 @@ Not checked:
 
 Not run:
 
-- the website. Web checks were turned off (--no-web).
-- certificate transparency, crt.sh. Read only with --ct (it also holds expired certificates).
+- the website. Web checks were turned off.
+- certificate transparency, crt.sh. Read only when the certificate log is asked for (it also holds expired certificates).

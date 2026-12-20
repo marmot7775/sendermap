@@ -276,6 +276,6 @@ How this was checked
   first 27 were asked, plus any the name's own SPF, MX or delegation points to (cap 27).            
   Not checked: DKIM selectors at receipts.glossier.com: 92 of 126 not asked. The first 27 were      
   asked, plus any the name's own SPF, MX or delegation points to (cap 27).                          
-  Not run: the website. Web checks were turned off (--no-web).
-  Not run: certificate transparency, crt.sh. Read only with --ct (it also holds expired             
-  certificates).                                                                                    
+  Not run: the website. Web checks were turned off.
+  Not run: certificate transparency, crt.sh. Read only when the certificate log is asked for (it    
+  also holds expired certificates).                                                                 
