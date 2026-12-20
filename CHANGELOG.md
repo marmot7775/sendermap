@@ -11,6 +11,8 @@ fails before anything is published.
 
 ## Unreleased
 
+## 0.1.20 (2026-12-20)
+
 - `sendermap DOMAIN --since old.json` reports what changed since a map saved with `--json`:
   services added, gone or with a new tier, names a service is now or no longer found at, and risks
   and warnings new or cleared. A service the earlier map found through a source this run did not
