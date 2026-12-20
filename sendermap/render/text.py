@@ -12,6 +12,8 @@ from rich.padding import Padding
 from rich.table import Table
 from rich.text import Text
 
+from ..compare import Changes
+from . import changes as changed
 from .view import SECTIONS, FindingView, SenderMap, ServiceView, UnknownView, View, view
 
 # The marker and colour of each tier, by the tier's name in the View.
@@ -40,6 +42,13 @@ def show(shown: View, console: Console) -> None:
     _story(shown, console)
     for key, name in SECTIONS:
         _SECTIONS[key](shown, (name, shown.intro(key)), console)
+
+
+def show_changes(changes: Changes, console: Console) -> None:
+    """Print what changed since an earlier map, under its own heading after the map."""
+    _heading((changed.NAME, (changed.intro(changes),)), console)
+    for line in changed.lines(changes):
+        _line(line, console, 2)
 
 
 def _line(text: str | Text, console: Console, indent: int, style: str = "") -> None:

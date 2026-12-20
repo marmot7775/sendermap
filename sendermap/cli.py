@@ -20,8 +20,9 @@ import httpx
 from rich.console import Console
 
 from . import __version__
+from .compare import Changes, Map, NotAMapError, compare, earlier
 from .dns import DohResolver, Resolver, SystemResolver, doh_client
-from .engine import map_domain, unreadable
+from .engine import clean_domain, map_domain, unreadable
 from .model import SenderMap
 from .reconcile import names, split
 from .render import markdown, text
@@ -40,11 +41,8 @@ def main(argv: list[str] | None = None) -> int:
 
 def _mapped(argv: list[str]) -> int:
     args = _parser().parse_args(argv)  # argparse exits with 2 on a bad flag
-    try:
-        args.claimed = _claimed(args)
-    except (OSError, UnicodeDecodeError) as e:
-        why = e.strerror if isinstance(e, OSError) else "not UTF-8 text"
-        print(f"sendermap: cannot read {args.claimed_file}: {why}", file=sys.stderr)
+    if problem := _inputs(args):
+        print(f"sendermap: {problem}", file=sys.stderr)
         return BAD_INPUT
     try:
         result = asyncio.run(_map(args))
@@ -124,14 +122,68 @@ def _destination(path: str | None) -> Iterator[TextIO]:
 
 
 def _write(result: SenderMap, args: argparse.Namespace, out: TextIO) -> None:
+    found = _changes(result, args.since_map)
     if args.json:
-        out.write(json.dumps(result.to_dict(), indent=2, default=str) + "\n")
+        data = result.to_dict()
+        if found is not None:
+            data["changes"] = found.to_dict()
+        out.write(json.dumps(data, indent=2, default=str) + "\n")
     elif args.markdown:
         out.write(markdown.render(result, evidence=args.evidence))
-    elif out is sys.stdout:
-        text.render(result, Console(), evidence=args.evidence)
-    else:  # a file gets the text view without colour or terminal codes
-        text.render(result, Console(file=out, color_system=None, width=100), evidence=args.evidence)
+        if found is not None:
+            out.write(markdown.changes(found))
+    else:
+        # a file gets the text view without colour or terminal codes
+        console = (
+            Console() if out is sys.stdout else Console(file=out, color_system=None, width=100)
+        )
+        text.render(result, console, evidence=args.evidence)
+        if found is not None:
+            text.show_changes(found, console)
+
+
+def _inputs(args: argparse.Namespace) -> str | None:
+    """Read the files the flags name into `args`, before any lookup; what is wrong, or None."""
+    try:
+        args.claimed = _claimed(args)
+    except (OSError, UnicodeDecodeError) as e:
+        why = e.strerror if isinstance(e, OSError) else "not UTF-8 text"
+        return f"cannot read {args.claimed_file}: {why}"
+    try:
+        args.since_map = _since(args)
+    except ValueError as e:  # a bad domain, or a --since file that is not its map
+        return str(e)
+    return None
+
+
+def _since(args: argparse.Namespace) -> Map | None:
+    """The earlier map named by --since, read and checked before any lookup is made; a
+    ValueError in one clause when the domain or the file will not do."""
+    if not args.since:
+        return None
+    domain = clean_domain(args.domain)
+    path = args.since
+    try:
+        raw = Path(path).read_text(encoding="utf-8")
+    except OSError as e:
+        raise ValueError(f"cannot read {path}: {e.strerror}") from e
+    except UnicodeDecodeError as e:
+        raise ValueError(f"{path} is not JSON") from e
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"{path} is not JSON") from e
+    try:
+        return earlier(data, domain)
+    except NotAMapError as e:
+        raise ValueError(f"{path} {e}") from e
+
+
+def _changes(result: SenderMap, since: Map | None) -> Changes | None:
+    """Today's map against the earlier one, both as plain JSON values; None without --since."""
+    if since is None:
+        return None
+    return compare(since, json.loads(json.dumps(result.to_dict(), default=str)))
 
 
 def _claimed(args: argparse.Namespace) -> list[str]:
@@ -148,8 +200,10 @@ commands:
 
 exit codes:
   0  the map was built and written.
-  2  bad input: a malformed domain, an unknown flag, a --claimed-file that cannot be read, or an
-     --output that cannot be written. The message on stderr says which.
+  2  bad input: a malformed domain, an unknown flag, a --claimed-file that cannot be read, a
+     --since file that is missing, not JSON, not a sendermap/1 map or a map of another domain,
+     or an --output that cannot be written. The message on stderr says which. A --since file is
+     checked before any lookup is made.
   3  no map: both the TXT and the MX lookups at the domain itself failed, so the resolver, not
      the domain, decided the answer. Try again, or try --doh.
 
@@ -250,6 +304,16 @@ def _parser() -> argparse.ArgumentParser:
         "--claimed-file",
         metavar="FILE",
         help="The same as --claimed, one name per line, read from FILE.",
+    )
+    p.add_argument(
+        "--since",
+        metavar="FILE",
+        help=(
+            "Compare with an earlier map of the same domain saved with --json, and add what "
+            "changed: services added, gone or with a new status, and risks and warnings new or "
+            "cleared. Something the earlier map found through a source this run did not check is "
+            "listed as not checked this time, not as gone. In --json it is the changes block."
+        ),
     )
     p.add_argument(
         "--doh",

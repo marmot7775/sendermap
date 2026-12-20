@@ -11,6 +11,16 @@ fails before anything is published.
 
 ## Unreleased
 
+- `sendermap DOMAIN --since old.json` reports what changed since a map saved with `--json`:
+  services added, gone or with a new tier, names a service is now or no longer found at, and risks
+  and warnings new or cleared. A service the earlier map found through a source this run did not
+  check or could not trust (the website, the subdomains, the certificate logs, a DKIM selector the
+  early stop skipped, a failed lookup) is listed as not checked this time, never as gone, and the
+  other way round as new to the map. The text and Markdown views add a section after the map, and
+  `--json` adds a top-level `changes` block, described in the schema. A `--since` file that is
+  missing, not JSON, not a sendermap/1 map or a map of another domain exits 2 before any lookup.
+  Command line only; without `--since` the output is unchanged.
+
 ## 0.1.19 (2026-12-20)
 
 - DMARC report addresses for a name with no DMARC record of its own come from the record the DNS

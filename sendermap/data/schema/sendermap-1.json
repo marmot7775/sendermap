@@ -96,6 +96,10 @@
     "story": {
       "description": "One paragraph written by rules from the map itself.",
       "type": "string"
+    },
+    "changes": {
+      "description": "What changed since an earlier map of the same domain, given with --since on the command line; left out otherwise.",
+      "$ref": "#/$defs/Changes"
     }
   },
   "required": [
@@ -746,6 +750,256 @@
       },
       "required": [
         "checked_at"
+      ]
+    },
+    "ServiceChange": {
+      "description": "A service in one map only.",
+      "type": "object",
+      "properties": {
+        "service": {
+          "description": "Its name in the vendor data.",
+          "type": "string"
+        },
+        "tier": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Tier"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its tier in the map that has it; null for a service that only receives reports."
+        },
+        "where": {
+          "description": "The names it was found at.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "not_checked": {
+          "description": "The sources the other run did not check that make this new to the map or not checked this time, in words, such as \"the website\" or \"the DKIM selector s1 at example.com\"; empty for a plain change.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "service",
+        "tier",
+        "where",
+        "not_checked"
+      ]
+    },
+    "TierChange": {
+      "description": "A service in both maps whose tier moved.",
+      "type": "object",
+      "properties": {
+        "service": {
+          "description": "Its name in the vendor data.",
+          "type": "string"
+        },
+        "old": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Tier"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its tier in the earlier map."
+        },
+        "new": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Tier"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its tier in this map."
+        },
+        "not_checked": {
+          "description": "The sources behind the stronger tier that the run with the weaker one did not check; empty when both runs checked them.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "service",
+        "old",
+        "new",
+        "not_checked"
+      ]
+    },
+    "NameChange": {
+      "description": "A service in both maps found at a name in one map only.",
+      "type": "object",
+      "properties": {
+        "service": {
+          "description": "Its name in the vendor data.",
+          "type": "string"
+        },
+        "where": {
+          "description": "The name.",
+          "type": "string"
+        },
+        "change": {
+          "description": "added, gone, new to the map (the earlier run did not check the source), or not checked (this run did not). Consumers must tolerate values they do not know.",
+          "type": "string"
+        },
+        "not_checked": {
+          "description": "The sources the other run did not check that make this new to the map or not checked this time, in words, such as \"the website\" or \"the DKIM selector s1 at example.com\"; empty for a plain change.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "service",
+        "where",
+        "change",
+        "not_checked"
+      ]
+    },
+    "FindingChange": {
+      "description": "A risk or warning in one map only, keyed by its severity and title.",
+      "type": "object",
+      "properties": {
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "title": {
+          "type": "string"
+        },
+        "not_checked": {
+          "description": "The sources the other run did not check that make this new to the map or not checked this time, in words, such as \"the website\" or \"the DKIM selector s1 at example.com\"; empty for a plain change.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "severity",
+        "title",
+        "not_checked"
+      ]
+    },
+    "Changes": {
+      "description": "What changed since an earlier map. Something the earlier map found through a source this run did not check, or could not trust, is listed under not_checked, never as gone; something found through a source the earlier run did not check is under new_to_map, not added.",
+      "type": "object",
+      "properties": {
+        "since": {
+          "description": "When the earlier map was made (its run's checked_at); null when the file does not say.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "changed": {
+          "description": "True when anything both runs checked differs; items not checked this time do not count.",
+          "type": "boolean"
+        },
+        "services": {
+          "type": "object",
+          "properties": {
+            "added": {
+              "description": "Found now, through sources both runs checked.",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ServiceChange"
+              }
+            },
+            "new_to_map": {
+              "description": "Found now through a source the earlier run did not check.",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ServiceChange"
+              }
+            },
+            "gone": {
+              "description": "Found before and not now, though this run checked every source that found it.",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ServiceChange"
+              }
+            },
+            "not_checked": {
+              "description": "Found before through a source this run did not check or could not trust.",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ServiceChange"
+              }
+            },
+            "tier_changed": {
+              "description": "In both maps with a different tier.",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/TierChange"
+              }
+            },
+            "names": {
+              "description": "In both maps, found at a name in one map only.",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/NameChange"
+              }
+            }
+          },
+          "required": []
+        },
+        "findings": {
+          "type": "object",
+          "properties": {
+            "new": {
+              "description": "Risks and warnings new in this map.",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/FindingChange"
+              }
+            },
+            "new_to_map": {
+              "description": "New, resting on records the earlier run did not check.",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/FindingChange"
+              }
+            },
+            "cleared": {
+              "description": "In the earlier map and not in this one, with their records checked again.",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/FindingChange"
+              }
+            },
+            "not_checked": {
+              "description": "In the earlier map, resting on records this run did not check.",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/FindingChange"
+              }
+            }
+          },
+          "required": []
+        }
+      },
+      "required": [
+        "since",
+        "changed",
+        "services",
+        "findings"
       ]
     }
   }
