@@ -90,7 +90,7 @@ async def test_the_text_block_tells_the_story_then_findings_then_claimed() -> No
         assert f"- {finding.title} ({finding.severity}). {finding.detail}" in block.text
     story_at = block.text.index(expected.story)
     assert story_at < block.text.index("Needs attention:") < block.text.index("Claimed senders:")
-    assert 'Microsoft 365, Configured (claimed as "Office 365")' in block.text
+    assert 'Microsoft 365, Set up to send (claimed as "Office 365")' in block.text
 
 
 async def test_the_claimed_sections_appear_only_when_a_list_is_given() -> None:

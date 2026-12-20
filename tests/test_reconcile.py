@@ -306,9 +306,10 @@ def test_the_cli_says_when_the_claimed_file_cannot_be_read(
 # ------------------------------------------------------------------ the views
 
 PARTS = [
-    ("Claimed and found", 'Microsoft 365, In use (claimed as "Office 365", "O365")'),
-    ("Claimed and found", 'Mailchimp, Configured (claimed as "mailchimp")'),
-    ("Found, not claimed", "Shopify, Likely"),
+    # The status words the glance uses, not the tier names the JSON keeps.
+    ("Claimed and found", 'Microsoft 365, Receives your mail (claimed as "Office 365", "O365")'),
+    ("Claimed and found", 'Mailchimp, Set up to send (claimed as "mailchimp")'),
+    ("Found, not claimed", "Shopify, Likely sends"),
     ("Claimed, not found at any name checked", "Klaviyo"),
     ("Claimed, no service Sendermap knows by that name", "our CRM"),
 ]
