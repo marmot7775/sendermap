@@ -68,14 +68,7 @@ def test_every_listed_name_belongs_to_a_sending_service() -> None:
 # A subprocessor-name proof is a page that lists subprocessors: a page with a path, on another
 # company's domain than the vendor's own. A homepage cannot be such a list. These still cite a
 # homepage and wait for a listing page to be found and read; the list only shrinks.
-AWAITING_A_LISTING_PAGE = {
-    "AWeber",
-    "Barracuda",
-    "DuoCircle",
-    "Omnivery/Mailkit",
-    "Proton Mail",
-    "Zoho Campaigns",
-}
+AWAITING_A_LISTING_PAGE = {"DuoCircle"}
 _OWN_FIELDS = (
     "spf_includes",
     "mx",

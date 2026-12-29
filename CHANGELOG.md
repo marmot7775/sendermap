@@ -11,6 +11,10 @@ fails before anything is published.
 
 ## Unreleased
 
+- Five more subprocessor-name proofs now cite a customer's subprocessor list in place of a
+  homepage: AWeber, Barracuda, Omnivery/Mailkit, Proton Mail and Zoho Campaigns. Only DuoCircle
+  still cites a homepage.
+
 ## 0.1.21 (2026-12-20)
 
 - 34 more subprocessor-name proofs now cite a real subprocessor list on a customer's site, each
