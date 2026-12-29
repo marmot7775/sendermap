@@ -865,9 +865,9 @@
         {
           "value": "AWeber",
           "proof": {
-            "domain": "aweber.com",
-            "record": "https://aweber.com/",
-            "date": "2026-10-09"
+            "domain": "profiled.careers",
+            "record": "https://profiled.careers/sub-processors",
+            "date": "2026-12-29"
           }
         }
       ],
@@ -933,9 +933,9 @@
         {
           "value": "Barracuda",
           "proof": {
-            "domain": "barracuda.com",
-            "record": "https://barracuda.com/",
-            "date": "2026-10-09"
+            "domain": "pegasus-gmbh.de",
+            "record": "https://www.pegasus-gmbh.de/faqs-dsgvo/",
+            "date": "2026-12-29"
           }
         }
       ],
@@ -5368,9 +5368,9 @@
         {
           "value": "Omnivery",
           "proof": {
-            "domain": "omnivery.com",
-            "record": "https://omnivery.com/",
-            "date": "2026-10-09"
+            "domain": "seino.ai",
+            "record": "https://www.seino.ai/legal/subprocessors/",
+            "date": "2026-12-29"
           }
         }
       ],
@@ -5861,9 +5861,9 @@
         {
           "value": "Proton Mail",
           "proof": {
-            "domain": "proton.me",
-            "record": "https://proton.me/",
-            "date": "2026-10-09"
+            "domain": "nextmeet.ing",
+            "record": "https://nextmeet.ing/privacy",
+            "date": "2026-12-29"
           }
         }
       ],
@@ -7848,9 +7848,9 @@
         {
           "value": "Zoho Campaigns",
           "proof": {
-            "domain": "zcsend.net",
-            "record": "https://zcsend.net/",
-            "date": "2026-10-09"
+            "domain": "aifindmybusiness.com",
+            "record": "https://aifindmybusiness.com/ai-subprocessors/",
+            "date": "2026-12-29"
           }
         }
       ]
